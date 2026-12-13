@@ -228,6 +228,13 @@ $('#portada').addEventListener('click', (e) => {
   crear(ir);
 });
 
+// Las reglas se eligen en una ventana; el botón resume lo elegido
+function resumirReglas() {
+  $('#resumen-reglas').textContent = [t(marcado('flota')), !$('#repetir').checked && t('sinRepetir'), $('#con-armas').checked && t('armasEspeciales'), `${t('laMaquina')}: ${t(marcado('nivel')).toLowerCase()}`].filter(Boolean).join(' · ');
+}
+$('#ver-reglas').addEventListener('click', () => $('#reglas').showModal());
+$('#reglas').addEventListener('change', resumirReglas);
+
 function aPortada() {
   recordar(null);
   vista = null;
@@ -721,7 +728,11 @@ $('#portada footer').addEventListener('click', async (e) => {
   if (navigator.share) { try { await navigator.share({ title: 'Flota Turquesa', text: t('invitacionWeb'), url }); } catch {} return; }
   try { await navigator.clipboard.writeText(url); avisar(t('copiado')); } catch { avisar(url, true); }
 });
-$('#hoja').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // tocar fuera
+for (const d of ['#hoja', '#reglas']) $(d).addEventListener('click', (e) => {
+  // Se cierra al tocar fuera, no en el margen de dentro
+  const r = e.currentTarget.getBoundingClientRect();
+  if (e.target === e.currentTarget && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) e.currentTarget.close();
+});
 
 // ---------- Idioma ----------
 const cualIdioma = $('#idioma');
@@ -730,6 +741,7 @@ function ponerIdioma() {
   cualIdioma.value = idioma();
   cualIdioma.previousElementSibling.textContent = idioma().toUpperCase();
   traducirPagina();
+  resumirReglas();
 }
 cualIdioma.addEventListener('change', () => { elegirIdioma(cualIdioma.value); ponerIdioma(); pintarPortada(); });
 ponerIdioma();

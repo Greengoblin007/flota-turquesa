@@ -13,6 +13,7 @@ export default {
   reglas: 'Regras do jogo', flota: 'Frota',
   clasica: 'Clássica', clasicaNota: '5 navios, de cinco a duas casas',
   cuaderno: 'De caderno', cuadernoNota: '10 navios, quatro de uma só casa',
+  sinRepetir: 'Sem repetir',
   repetir: 'Quem acerta joga outra vez', laMaquina: 'O computador', facil: 'Fácil', normal: 'Normal', dificil: 'Difícil',
   rapidaNota: 'Ao procurar adversário, joga-se sempre com a frota clássica e quem acerta joga outra vez. Sem armas especiais.',
   sonido: 'Som', musica: 'Música', efectos: 'Efeitos',

@@ -12,6 +12,7 @@ export default {
   reglas: 'Regole della partita', flota: 'Flotta',
   clasica: 'Classica', clasicaNota: '5 navi, da cinque a due caselle',
   cuaderno: 'Da quaderno', cuadernoNota: '10 navi, quattro da una sola casella',
+  sinRepetir: 'Senza ripetere',
   repetir: 'Chi colpisce tira ancora', laMaquina: 'Il computer', facil: 'Facile', normal: 'Normale', dificil: 'Difficile',
   rapidaNota: 'Quando cerchi un avversario si gioca sempre con la flotta classica e chi colpisce tira ancora. Senza armi speciali.',
   sonido: 'Audio', musica: 'Musica', efectos: 'Effetti',

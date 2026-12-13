@@ -16,6 +16,7 @@ export default {
   reglas: 'Spielregeln', flota: 'Flotte',
   clasica: 'Klassisch', clasicaNota: '5 Schiffe, von fünf bis zwei Feldern',
   cuaderno: 'Wie auf Papier', cuadernoNota: '10 Schiffe, vier davon mit nur einem Feld',
+  sinRepetir: 'Ohne Extraschuss',
   repetir: 'Wer trifft, schießt noch mal', laMaquina: 'Der Computer', facil: 'Leicht', normal: 'Normal', dificil: 'Schwer',
   rapidaNota: 'Bei der Gegnersuche wird immer mit der klassischen Flotte gespielt, und wer trifft, schießt noch mal. Ohne Spezialwaffen.',
   sonido: 'Ton', musica: 'Musik', efectos: 'Effekte',

@@ -12,6 +12,7 @@ export default {
   reglas: 'Game rules', flota: 'Fleet',
   clasica: 'Classic', clasicaNota: '5 ships, from five squares down to two',
   cuaderno: 'Pen and paper', cuadernoNota: '10 ships, four of them a single square',
+  sinRepetir: 'No extra shots',
   repetir: 'A hit earns another shot', laMaquina: 'The computer', facil: 'Easy', normal: 'Normal', dificil: 'Hard',
   rapidaNota: 'Finding an opponent always uses the classic fleet, and a hit earns another shot. No special weapons.',
   sonido: 'Sound', musica: 'Music', efectos: 'Effects',

@@ -121,12 +121,15 @@ try {
   await foto(b, '12-abandono-movil');
 
   // Contra la máquina, con la flota de cuaderno
-  await a.click('summary');
-  await a.waitForTimeout(150);
-  await foto(a, '13-reglas');
   await a.locator('input[value=vela]').check();
+  const alto = () => a.evaluate(() => document.documentElement.scrollHeight), antesDeAbrir = await alto();
+  await a.click('#ver-reglas');
   await a.click('input[value=cuaderno]');
   await a.check('#con-armas');
+  await foto(a, '13-reglas');
+  assert.equal(await alto(), antesDeAbrir, 'las reglas cambian el tamaño de la portada');
+  await a.click('#reglas .boton');
+  assert.equal(await a.textContent('#resumen-reglas'), 'De cuaderno · Armas especiales · La máquina: normal');
   await a.click('[data-ir=maquina]');
   await a.waitForSelector('#colocar:not([hidden])');
   assert.equal(await a.locator('#mar-colocar .barco').count(), 10);

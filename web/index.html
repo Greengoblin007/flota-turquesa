@@ -43,23 +43,7 @@
       <button class="boton" type="button" data-ir="rapida" data-t="rapida">Buscar rival</button>
       <button class="boton" type="button" data-ir="maquina" data-t="maquina">Contra la máquina</button>
       <p id="ahora" class="nota"></p>
-      <details>
-        <summary data-t="reglas">Reglas de la partida</summary>
-        <fieldset><legend data-t="flota">Flota</legend>
-          <label><input type="radio" name="flota" value="clasica" checked><span><b data-t="clasica">Clásica</b><small data-t="clasicaNota">5 barcos, de cinco a dos casillas</small></span></label>
-          <label><input type="radio" name="flota" value="cuaderno"><span><b data-t="cuaderno">De cuaderno</b><small data-t="cuadernoNota">10 barcos, cuatro de una sola casilla</small></span></label>
-        </fieldset>
-        <label class="marca"><input type="checkbox" id="repetir" checked><span data-t="repetir">Quien acierta, repite</span></label>
-        <label class="marca"><input type="checkbox" id="con-armas"><span><b data-t="armasEspeciales">Armas especiales</b><small data-t="armasNota"></small></span></label>
-        <fieldset><legend data-t="laMaquina">La máquina</legend>
-          <div class="trio">
-            <label><input type="radio" name="nivel" value="facil"><span data-t="facil">Fácil</span></label>
-            <label><input type="radio" name="nivel" value="normal" checked><span data-t="normal">Normal</span></label>
-            <label><input type="radio" name="nivel" value="dificil"><span data-t="dificil">Difícil</span></label>
-          </div>
-        </fieldset>
-        <p class="nota" data-t="rapidaNota">Al buscar rival se juega siempre con la flota clásica y repitiendo al acertar.</p>
-      </details>
+      <button type="button" id="ver-reglas" aria-haspopup="dialog"><span><b data-t="reglas">Reglas de la partida</b><small id="resumen-reglas"></small></span></button>
     </div>
     <div class="sonidos" role="group" aria-label="Sonido" data-t-aria-label="sonido"></div>
   </form>
@@ -142,6 +126,24 @@
     <button class="boton" value="no" data-t="seguir">Seguir jugando</button>
     <button class="boton peligro" value="si" data-t="abandonar">Abandonar</button>
   </form>
+</dialog>
+<dialog id="reglas" class="panel" aria-labelledby="reglas-titulo">
+  <h2 id="reglas-titulo" data-t="reglas">Reglas de la partida</h2>
+  <fieldset><legend data-t="flota">Flota</legend>
+    <label><input type="radio" name="flota" value="clasica" checked><span><b data-t="clasica">Clásica</b><small data-t="clasicaNota">5 barcos, de cinco a dos casillas</small></span></label>
+    <label><input type="radio" name="flota" value="cuaderno"><span><b data-t="cuaderno">De cuaderno</b><small data-t="cuadernoNota">10 barcos, cuatro de una sola casilla</small></span></label>
+  </fieldset>
+  <label class="marca"><input type="checkbox" id="repetir" checked><span data-t="repetir">Quien acierta, repite</span></label>
+  <label class="marca"><input type="checkbox" id="con-armas"><span><b data-t="armasEspeciales">Armas especiales</b><small data-t="armasNota"></small></span></label>
+  <fieldset><legend data-t="laMaquina">La máquina</legend>
+    <div class="trio">
+      <label><input type="radio" name="nivel" value="facil"><span data-t="facil">Fácil</span></label>
+      <label><input type="radio" name="nivel" value="normal" checked><span data-t="normal">Normal</span></label>
+      <label><input type="radio" name="nivel" value="dificil"><span data-t="dificil">Difícil</span></label>
+    </div>
+  </fieldset>
+  <p class="nota" data-t="rapidaNota">Al buscar rival se juega siempre con la flota clásica y repitiendo al acertar.</p>
+  <form method="dialog"><button class="boton" data-t="listo">Listo</button></form>
 </dialog>
 <dialog id="hoja" class="panel" aria-labelledby="hoja-titulo">
   <h2 id="hoja-titulo"></h2>

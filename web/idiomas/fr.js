@@ -15,6 +15,7 @@ export default {
   reglas: 'Règles de la partie', flota: 'Flotte',
   clasica: 'Classique', clasicaNota: '5 bateaux, de cinq à deux cases',
   cuaderno: 'Papier quadrillé', cuadernoNota: '10 bateaux, dont quatre d’une seule case',
+  sinRepetir: 'Sans rejouer',
   repetir: 'Qui touche rejoue', laMaquina: 'L’ordinateur', facil: 'Facile', normal: 'Normal', dificil: 'Difficile',
   rapidaNota: 'Avec un adversaire en ligne, on joue toujours avec la flotte classique et qui touche rejoue. Sans armes spéciales.',
   sonido: 'Son', musica: 'Musique', efectos: 'Effets',

@@ -13,6 +13,7 @@ export default {
   reglas: 'Reglas de la partida', flota: 'Flota',
   clasica: 'Clásica', clasicaNota: '5 barcos, de cinco a dos casillas',
   cuaderno: 'De cuaderno', cuadernoNota: '10 barcos, cuatro de una sola casilla',
+  sinRepetir: 'Sin repetir',
   repetir: 'Quien acierta, repite', laMaquina: 'La máquina', facil: 'Fácil', normal: 'Normal', dificil: 'Difícil',
   rapidaNota: 'Al buscar rival se juega siempre con la flota clásica y repitiendo al acertar. Sin armas especiales.',
   sonido: 'Sonido', musica: 'Música', efectos: 'Efectos',
