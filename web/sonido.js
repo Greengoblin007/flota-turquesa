@@ -54,6 +54,10 @@ const EFECTOS = {
     for (let i = 0; i < 6; i++) nota({ de: 260 + i * 45, a: 420 + i * 60, dura: 0.09, vol: 0.07, espera: 0.5 + i * 0.11 });
   },
   turno() { nota({ de: 660, dura: 0.14, vol: 0.07 }); nota({ de: 880, dura: 0.2, vol: 0.07, espera: 0.1 }); },
+  trueno() { soplo({ de: 320, a: 45, dura: 2.6, vol: 0.2 }); soplo({ de: 140, a: 40, dura: 3.4, vol: 0.16, espera: 0.35 }); },
+  ballena() { soplo({ tipo: 'bandpass', de: 900, a: 2600, dura: 0.9, vol: 0.1 }); nota({ de: 190, a: 130, dura: 1.6, vol: 0.05, espera: 0.5 }); },
+  kraken() { for (let i = 0; i < 7; i++) nota({ de: 120 + i * 14, a: 210 + i * 22, dura: 0.12, vol: 0.06, espera: 0.5 + i * 0.13 }); },
+  delfines() { for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) nota({ de: 2100 + j * 260, a: 3000 + j * 200, dura: 0.07, vol: 0.022, espera: 0.6 + i * 1.5 + j * 0.09 }); },
   frase() { nota({ de: 520, a: 700, dura: 0.1, vol: 0.06 }); },
   gana() { [523, 659, 784, 1047].forEach((f, i) => nota({ de: f, dura: 0.35, vol: 0.09, espera: i * 0.13, onda: 'triangle' })); },
   pierde() { [440, 392, 330, 262].forEach((f, i) => nota({ de: f, dura: 0.4, vol: 0.07, espera: i * 0.17, onda: 'triangle' })); },

@@ -4,6 +4,7 @@
  *   const agua = crearAgua(canvas, { brillo: 0.7 });
  *   agua.salpicar(x, y);          // onda en píxeles CSS, relativos al canvas
  *   agua.ajustar({ oleaje: 1 });  // cambia opciones en marcha
+ *   agua.ajustar({ tarde: 1 });   // el tiempo cambia poco a poco: tarde, tormenta
  *   agua.destruir();
  *
  * Se carga con <script src="agua.js"> o con import './agua.js'; en ambos casos
@@ -17,6 +18,10 @@
     orilla:   ['#f9ecd2', '#dcf5ea', '#aee9e2', '#86d6da'],
   };
 
+  // La luz de la tarde y la tormenta, claras a propósito: encima se lee texto oscuro
+  const OCASO = ['#fff0d8', '#fbdde0', '#bcdcee', '#92c9e2'];
+  const GALERNA = ['#e6efee', '#cfe2e4', '#b4d2d8', '#a2c5d0'];
+
   const INICIALES = {
     paleta: 'laguna',  // nombre de PALETAS o cuatro colores #rrggbb, de orilla a honda
     velocidad: 1,      // 0 = quieta
@@ -25,6 +30,8 @@
     fondo: 0.6,        // 0..1, contraste entre bancos de arena y zonas hondas
     tiburones: 0,      // 0..4 siluetas nadando bajo la superficie
     islas: [],         // [{ x, y, r, semilla, coral }] en px CSS; coral: arrecife sumergido
+    tarde: 0,          // 0 mediodía .. 1 puesta de sol; cambia poco a poco
+    tormenta: 0,       // 0 calma .. 1 lluvia, olas y sin sol; también poco a poco
     largoTiburon: 120, // px CSS; los hay algo menores
     escala: 120,       // px CSS por celda de luz: más alto, agua más cercana
     resolucion: 1.5,   // tope de devicePixelRatio
@@ -34,6 +41,7 @@
   const MAX_TIBURONES = 4;
   const MAX_ISLAS = 4;
   const VIDA_ONDA = 4;     // segundos
+  const CAMBIO = 3.5;      // segundos que tarda, más o menos, en cambiar el tiempo
   const BUCLE = 24;        // segundos; todo el movimiento es periódico en este tiempo
   const PERIODO = 16;      // celdas; el dibujo se repite sin costura cada PERIODO celdas
 
@@ -42,7 +50,7 @@
   const FRAGMENTO = `
 precision highp float;
 uniform vec2 u_tam;
-uniform float u_celda, u_per, u_tau, u_oleaje, u_brillo, u_fondo;
+uniform float u_celda, u_per, u_tau, u_oleaje, u_brillo, u_fondo, u_tarde, u_tormenta, u_rayo;
 uniform vec2 u_deriva;
 uniform vec3 u_col[4];
 uniform vec4 u_ondas[${MAX_ONDAS}];   // x, y (celdas), edad (s), fuerza
@@ -132,6 +140,16 @@ vec4 corales(vec2 q, vec3 isla) {
   return c;
 }
 
+// Gotas de lluvia: anillos que se abren y se apagan, cada vez en otro punto de su casilla
+float lluvia(vec2 p, float ritmo) {
+  vec2 c = floor(p), h = azar(c + 11., 997.);
+  float t = u_tau * ritmo + h.x, f = fract(t);
+  vec2 sitio = azar(c + mod(floor(t), ritmo) * 7. + 3., 997.);
+  float r = length(fract(p) - .28 - .44 * sitio);
+  float anillo = exp(-pow((r - f * .27) * 30., 2.)) * (1. - f) * (1. - f);
+  return (anillo + .8 * smoothstep(.05, .0, r) * smoothstep(.2, .0, f)) * step(.25, sitio.y);
+}
+
 void main() {
   vec2 x = vec2(gl_FragCoord.x, u_tam.y - gl_FragCoord.y) / u_celda;
 
@@ -200,7 +218,7 @@ void main() {
   float luz = c1 * .50 + c2 * .26 + c1 * c2 * .75;
   luz *= mix(1., .62, hondo) * (1. - .45 * sombra);
   col *= 1. - .07 * u_brillo * smoothstep(.1, .75, d1);
-  col = mix(col, vec3(1., 1., .985), clamp(luz * u_brillo * 1.05, 0., .92));
+  col = mix(col, mix(vec3(1., 1., .985), vec3(1., .955, .86), u_tarde), clamp(luz * u_brillo * 1.05, 0., .92));
 
   // Luz del sol desde arriba a la izquierda sobre las olas
   float cara = dot(w.xy, vec2(-.62, -.78)) + relieve;
@@ -230,7 +248,24 @@ void main() {
     espuma = espuma * (1. - tierra) + exp(-borde * borde * 700.) * .9;
   }
 
+  if (u_tormenta > 0.) {
+    vec2 p = vec2(x.x * 2. + u_deriva.x * 8., x.y * 7. + w.x * 9.);
+    float cresta = ruido(p, u_per * 8.) * .62 + ruido(p * .5 + 9., u_per * 4.) * .38;
+    float mar = smoothstep(-.02, .2, costa) * u_tormenta;
+    espuma += smoothstep(.70, .80, cresta) * .45 * mar;
+    espuma += (lluvia(x * 2.4, 19.) + lluvia(x * 3.3 + 17.3, 23.) * .8) * .8 * mar;
+  }
+
   col = mix(col, vec3(1.), clamp(espuma, 0., .95));
+
+  // Sol bajo por arriba a la izquierda; con la tormenta se va el color y queda luz gris
+  vec2 uv = gl_FragCoord.xy / u_tam;
+  float sol = smoothstep(1.15, 0., length((uv - vec2(.04, 1.)) * vec2(1., .85)));
+  float dorado = u_tarde * (1. - u_tormenta);
+  col = mix(col, col * vec3(1.02, .985, .985), dorado);
+  col = mix(col, vec3(1., .85, .78), sol * .5 * dorado);
+  col = mix(col, mix(vec3(dot(col, vec3(.3, .59, .11))), col, .72) * vec3(.955, .985, 1.), u_tormenta);
+  col += u_rayo * vec3(.17, .18, .19);
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
 }`;
 
@@ -239,17 +274,31 @@ void main() {
   function crearAgua(canvas, opciones = {}) {
     const op = { ...INICIALES, ...opciones };
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
+    let tiempo = { tarde: op.tarde, tormenta: op.tormenta }, rayo = 0;
     const colores = () => (Array.isArray(op.paleta) ? op.paleta : PALETAS[op.paleta] || PALETAS.laguna);
+    const conTiempo = () => colores().map((hex, i) => {
+      const tarde = aRgb(OCASO[i]), gris = aRgb(GALERNA[i]);
+      return aRgb(hex).map((c, j) => { const x = c + (tarde[j] - c) * tiempo.tarde; return x + (gris[j] - x) * tiempo.tormenta; });
+    });
+    function cambiarTiempo(dt) {
+      const k = 1 - Math.exp(-dt / CAMBIO);
+      for (const c of ['tarde', 'tormenta']) {
+        tiempo[c] += (op[c] - tiempo[c]) * k;
+        if (Math.abs(op[c] - tiempo[c]) < 0.004) tiempo[c] = op[c];
+      }
+      rayo *= Math.exp(-dt * 3.2);
+    }
 
     // Sin WebGL queda un degradado con los mismos colores y la misma API
     const pintarReserva = () => {
-      const [a, b, c, d] = colores();
+      tiempo = { tarde: op.tarde, tormenta: op.tormenta };
+      const [a, b, c, d] = conTiempo().map((x) => `rgb(${x.map((n) => Math.round(n * 255))})`);
       canvas.style.background = `radial-gradient(circle at 25% 20%, ${a}, ${b} 30%, ${c} 65%, ${d})`;
     };
     if (!gl) {
       pintarReserva();
       return {
-        webgl: false, opciones: op, salpicar() {}, fotograma() {}, destruir() {},
+        webgl: false, opciones: op, salpicar() {}, relampago() {}, fotograma() {}, destruir() {},
         ajustar(o) { Object.assign(op, o); pintarReserva(); },
       };
     }
@@ -296,10 +345,13 @@ void main() {
       gl.uniform1f(u.per, periodo);
       gl.uniform1f(u.tau, tau);
       gl.uniform2f(u.deriva, deriva[0], deriva[1]);
-      gl.uniform1f(u.oleaje, op.oleaje);
-      gl.uniform1f(u.brillo, op.brillo);
+      gl.uniform1f(u.oleaje, op.oleaje + 0.4 * tiempo.tormenta);
+      gl.uniform1f(u.brillo, op.brillo * (1 - 0.7 * tiempo.tormenta));
+      gl.uniform1f(u.tarde, tiempo.tarde);
+      gl.uniform1f(u.tormenta, tiempo.tormenta);
+      gl.uniform1f(u.rayo, rayo);
       gl.uniform1f(u.fondo, op.fondo);
-      gl.uniform3fv(u.col, colores().flatMap(aRgb));
+      gl.uniform3fv(u.col, conTiempo().flat());
       const datos = new Float32Array(MAX_ONDAS * 4);
       ondas.forEach((o, i) => datos.set([o.x / op.escala, o.y / op.escala, o.edad, o.fuerza], i * 4));
       gl.uniform4fv(u.ondas, datos);
@@ -370,6 +422,7 @@ void main() {
       antes = ahora;
       t += dt * op.velocidad;
       nadar(dt * op.velocidad);
+      cambiarTiempo(dt);
       for (const o of ondas) o.edad += dt;
       ondas = ondas.filter((o) => o.edad < VIDA_ONDA);
       pintar();
@@ -391,7 +444,7 @@ void main() {
     function arrancar() {
       cancelAnimationFrame(raf);
       raf = antes = 0;
-      if (quieto.matches) pintar();
+      if (quieto.matches) { cambiarTiempo(1e3); pintar(); }
       else if (visible) raf = requestAnimationFrame(paso);
     }
 
@@ -419,8 +472,10 @@ void main() {
       },
       ajustar(o) {
         Object.assign(op, o);
-        if (!raf) pintar();
+        if (!raf) { cambiarTiempo(1e3); pintar(); }
       },
+      /** Un resplandor suave, no un destello. */
+      relampago() { if (!quieto.matches) rayo = 1; },
       // Para exportar: dibuja el instante tau (0..1) de un bucle perfecto en un
       // canvas cuadrado cuyo contenido encaja consigo mismo por los cuatro lados.
       fotograma(tau, lado) {

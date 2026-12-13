@@ -24,7 +24,7 @@ export function crearMusica(ctx, destino, azar = Math.random) {
 
   // Una pista por papel: así la partida las sube y las baja sin cortar notas
   const pista = (eco) => { const g = ganancia(0, mezcla); g.connect(ganancia(eco, sala)); return g; };
-  const pistas = { acordes: pista(0.35), bajo: pista(0), ritmo: pista(0.12), melodia: pista(0.45), tambor: pista(0.2), gaviotas: pista(1) };
+  const pistas = { acordes: pista(0.35), bajo: pista(0), ritmo: pista(0.12), melodia: pista(0.45), tambor: pista(0.2), gaviotas: pista(1), lluvia: pista(0) };
   pistas.gaviotas.gain.value = 1;
 
   // --- Instrumentos ---
@@ -108,6 +108,14 @@ export function crearMusica(ctx, destino, azar = Math.random) {
       s.start(0, inicio); lento.start();
     }
   }
+  function llover() {
+    for (const [tipo, f, vol] of [['highpass', 3800, 0.02], ['bandpass', 900, 0.03]]) {
+      const s = ctx.createBufferSource();
+      s.buffer = ruido; s.loop = true;
+      s.connect(filtro(ganancia(vol, pistas.lluvia), tipo, f, 0.5));
+      s.start(0, vol * 40);
+    }
+  }
   function gaviota(t) {
     const veces = 2 + Math.floor(azar() * 3), tono = 1150 + azar() * 350, vol = 0.010 + azar() * 0.008;
     for (let i = 0; i < veces; i++) {
@@ -159,9 +167,9 @@ export function crearMusica(ctx, destino, azar = Math.random) {
 
   function mezclar(t = ctx.currentTime) {
     const { combate, mio, tension } = escena;
-    const niveles = { acordes: 1, bajo: combate ? 1 : 0, ritmo: combate ? (mio ? 1 : 0.75) : 0, melodia: !combate ? 0.55 : mio ? 1 : 0.12, tambor: combate && tension ? 1 : 0 };
+    const niveles = { acordes: 1, bajo: combate ? 1 : 0, ritmo: combate ? (mio ? 1 : 0.75) : 0, melodia: !combate ? 0.55 : mio ? 1 : 0.12, tambor: combate && tension ? 1 : 0, lluvia: tension ? 1 : 0, gaviotas: tension ? 0 : 1 };
     // Al rival se le cede el sitio despacio: con turnos cortos, la melodía solo se aleja un poco
-    for (const [k, v] of Object.entries(niveles)) pistas[k].gain.setTargetAtTime(v, t, k === 'melodia' && !mio ? 0.9 : 0.35);
+    for (const [k, v] of Object.entries(niveles)) pistas[k].gain.setTargetAtTime(v, t, k === 'lluvia' ? 2.5 : k === 'melodia' && !mio ? 0.9 : 0.35);
   }
 
   function programar(hasta) {
@@ -199,6 +207,7 @@ export function crearMusica(ctx, destino, azar = Math.random) {
   }
 
   mar();
+  llover();
   compositor = crearCompositor(estilo, azar);
   mezclar();
 

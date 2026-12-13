@@ -1,4 +1,5 @@
 // La flota, vista desde arriba y con la proa a la derecha. Cada casilla mide 100 × 100.
+import { barcoEn } from './idiomas.js';
 import { BARCOS } from './reglas.js';
 import { VELEROS } from './veleros.js';
 
@@ -64,21 +65,15 @@ const MODERNOS = {
 };
 
 // El estilo es cosa de cada jugador: las reglas y el servidor no se enteran
-const EPOCAS = {
-  moderna: { dibujos: MODERNOS, nombres: Object.fromEntries(Object.entries(BARCOS).map(([t, b]) => [t, b.el])) },
-  vela: {
-    dibujos: VELEROS,
-    nombres: { portaaviones: 'el galeón', acorazado: 'el navío', crucero: 'la carabela', submarino: 'el barco pirata', patrullera: 'la goleta', lancha: 'el bote' },
-  },
-};
+const EPOCAS = { moderna: MODERNOS, vela: VELEROS };
 let epoca = 'moderna';
 export const epocaActual = () => epoca;
 export function elegirEpoca(e) { if (Object.hasOwn(EPOCAS, e)) epoca = e; }
 
-/** «el galeón»; con mayúscula y sin artículo, para las etiquetas: «Galeón». */
-export const elBarco = (tipo) => EPOCAS[epoca].nombres[tipo];
-export const nombreBarco = (tipo) => { const s = elBarco(tipo).replace(/^(el|la) /, ''); return s[0].toUpperCase() + s.slice(1); };
-export const dibujoBarco = (tipo) => `<svg viewBox="0 0 ${BARCOS[tipo].n * 100} 100" aria-hidden="true">${EPOCAS[epoca].dibujos[tipo]()}</svg>`;
+/** Cómo se llama en el idioma elegido: { barco, tuyo, etiqueta }. */
+export const nombresDe = (tipo) => barcoEn(epoca, tipo);
+export const nombreBarco = (tipo) => nombresDe(tipo).etiqueta;
+export const dibujoBarco = (tipo) => `<svg viewBox="0 0 ${BARCOS[tipo].n * 100} 100" aria-hidden="true">${EPOCAS[epoca][tipo]()}</svg>`;
 
 /** Pone un elemento .barco en su sitio del tablero (en % de casilla). */
 export function situar(el, { n, f, c, v }) {

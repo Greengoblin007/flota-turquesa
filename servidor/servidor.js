@@ -211,7 +211,8 @@ function cargar() {
 
 // --- Mensajes ------------------------------------------------------------------------
 
-const limpiar = (v) => (typeof v === 'string' ? v.normalize('NFKC').replace(NO_IMPRIMIBLES, '').replace(/\s+/g, ' ').trim().slice(0, NOMBRE_MAX) : '') || 'Marinero';
+// Sin nombre se queda vacío: cada navegador lo llama «Marinero» en su idioma
+const limpiar = (v) => (typeof v === 'string' ? v.normalize('NFKC').replace(NO_IMPRIMIBLES, '').replace(/\s+/g, ' ').trim().slice(0, NOMBRE_MAX) : '');
 const tokenOk = (v) => typeof v === 'string' && /^[\w-]{16,64}$/.test(v);
 const creadas = new Map(); // ip → momentos de creación en la última hora
 
@@ -242,7 +243,7 @@ function recibir(ctx, ws, m) {
       salas.set(sala.codigo, sala);
       ctx.sala = sala;
       if (m.modo === 'maquina') {
-        sala.plazas.push(nuevaPlaza('La máquina', null, null, NIVELES.includes(m.nivel) ? m.nivel : 'normal'));
+        sala.plazas.push(nuevaPlaza('', null, null, NIVELES.includes(m.nivel) ? m.nivel : 'normal'));
         nuevaRonda(sala);
       }
       return repartir(sala);
@@ -279,7 +280,7 @@ function recibir(ctx, ws, m) {
       return repartir(s);
     }
     case 'frase': {
-      if (!yo || !Number.isInteger(m.id) || !FRASES[m.id] || Date.now() - (ctx.frase ?? 0) < 1500) return;
+      if (!yo || !Number.isInteger(m.id) || m.id < 0 || m.id >= FRASES || Date.now() - (ctx.frase ?? 0) < 1500) return;
       ctx.frase = Date.now();
       for (const p of s.plazas) enviar(p.socket, { t: 'frase', mia: p === yo, id: m.id });
       return;
@@ -300,7 +301,7 @@ function recibir(ctx, ws, m) {
 }
 
 function sentar(ctx, ws, sala, nombre, token) {
-  if (sala.plazas[0].nombre.toLowerCase() === nombre.toLowerCase()) nombre = `${nombre.slice(0, NOMBRE_MAX - 2)} 2`;
+  if (nombre && sala.plazas[0].nombre.toLowerCase() === nombre.toLowerCase()) nombre = `${nombre.slice(0, NOMBRE_MAX - 2)} 2`;
   sala.plazas.push(nuevaPlaza(nombre, token, ws));
   sala.vacia = null;
   ctx.sala = sala;

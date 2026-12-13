@@ -3,19 +3,19 @@
 
 export const LADO = 10;
 export const BARCOS = {
-  portaaviones: { n: 5, nombre: 'Portaaviones', el: 'el portaaviones' },
-  acorazado: { n: 4, nombre: 'Acorazado', el: 'el acorazado' },
-  crucero: { n: 3, nombre: 'Crucero', el: 'el crucero' },
-  submarino: { n: 3, nombre: 'Submarino', el: 'el submarino' },
-  patrullera: { n: 2, nombre: 'Patrullera', el: 'la patrullera' },
-  lancha: { n: 1, nombre: 'Lancha', el: 'la lancha' },
+  portaaviones: { n: 5 },
+  acorazado: { n: 4 },
+  crucero: { n: 3 },
+  submarino: { n: 3 },
+  patrullera: { n: 2 },
+  lancha: { n: 1 },
 };
 export const FLOTAS = {
   clasica: ['portaaviones', 'acorazado', 'crucero', 'submarino', 'patrullera'],
   cuaderno: ['acorazado', 'crucero', 'submarino', 'patrullera', 'patrullera', 'patrullera', 'lancha', 'lancha', 'lancha', 'lancha'],
 };
 export const NOMBRE_MAX = 16;
-export const FRASES = ['¡Suerte!', '¡Buen tiro!', '¡Por los pelos!', '¡A toda máquina!', 'Glu, glu, glu…', '¡Buena partida!'];
+export const FRASES = 6; // cuántas hay; los textos están en idiomas/
 
 export const nombreCasilla = (k) => 'ABCDEFGHIJ'[Math.floor(k / LADO)] + ((k % LADO) + 1);
 

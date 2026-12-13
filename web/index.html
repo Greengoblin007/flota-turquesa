@@ -14,51 +14,71 @@
 <body>
 <canvas id="agua" aria-hidden="true"></canvas>
 <div id="costa" aria-hidden="true"></div>
+<div id="fauna" aria-hidden="true"></div>
 
 <main id="portada" hidden>
   <header>
     <h1>Flota Turquesa</h1>
-    <p>Hundir la flota, en aguas del Caribe</p>
+    <p data-t="lema">Hundir la flota, en aguas del Caribe</p>
   </header>
   <div class="desfile" aria-hidden="true"></div>
   <form class="panel" id="entrada" autocomplete="off">
     <p id="invitacion" class="destacado" hidden></p>
-    <label for="nombre">Tu nombre</label>
-    <input id="nombre" maxlength="16" placeholder="Marinero" spellcheck="false" enterkeyhint="done">
-    <fieldset id="epocas"><legend>Tus barcos</legend>
+    <div class="cabeza">
+      <label for="nombre" data-t="nombre">Tu nombre</label>
+      <span class="idioma"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12H21M12 3C6.5 8.5 6.5 15.5 12 21C17.5 15.5 17.5 8.5 12 3"/></svg><b aria-hidden="true"></b><select id="idioma" aria-label="Idioma · Language"></select></span>
+    </div>
+    <input id="nombre" maxlength="16" placeholder="Marinero" data-t-placeholder="marinero" spellcheck="false" enterkeyhint="done">
+    <fieldset id="epocas"><legend data-t="tusBarcos">Tus barcos</legend>
       <div class="pareja">
-        <label><input type="radio" name="epoca" value="moderna" checked><span>Modernos</span></label>
-        <label><input type="radio" name="epoca" value="vela"><span>De vela</span></label>
+        <label><input type="radio" name="epoca" value="moderna" checked><span data-t="modernos">Modernos</span></label>
+        <label><input type="radio" name="epoca" value="vela"><span data-t="vela">De vela</span></label>
       </div>
     </fieldset>
     <div id="aceptar" hidden>
-      <button class="boton" type="button" data-ir="aceptar">Entrar en la partida</button>
-      <button class="boton claro" type="button" data-ir="otra">Jugar a otra cosa</button>
+      <button class="boton" type="button" data-ir="aceptar" data-t="entrar">Entrar en la partida</button>
+      <button class="boton claro" type="button" data-ir="otra" data-t="otraCosa">Jugar a otra cosa</button>
     </div>
     <div id="modos">
-      <button class="boton" type="button" data-ir="amigo">Jugar con un amigo</button>
-      <button class="boton" type="button" data-ir="rapida">Buscar rival</button>
-      <button class="boton" type="button" data-ir="maquina">Contra la máquina</button>
+      <button class="boton" type="button" data-ir="amigo" data-t="amigo">Jugar con un amigo</button>
+      <button class="boton" type="button" data-ir="rapida" data-t="rapida">Buscar rival</button>
+      <button class="boton" type="button" data-ir="maquina" data-t="maquina">Contra la máquina</button>
       <p id="ahora" class="nota"></p>
       <details>
-        <summary>Reglas de la partida</summary>
-        <fieldset><legend>Flota</legend>
-          <label><input type="radio" name="flota" value="clasica" checked><span>Clásica<small>5 barcos, de cinco a dos casillas</small></span></label>
-          <label><input type="radio" name="flota" value="cuaderno"><span>De cuaderno<small>10 barcos, cuatro de una sola casilla</small></span></label>
+        <summary data-t="reglas">Reglas de la partida</summary>
+        <fieldset><legend data-t="flota">Flota</legend>
+          <label><input type="radio" name="flota" value="clasica" checked><span><b data-t="clasica">Clásica</b><small data-t="clasicaNota">5 barcos, de cinco a dos casillas</small></span></label>
+          <label><input type="radio" name="flota" value="cuaderno"><span><b data-t="cuaderno">De cuaderno</b><small data-t="cuadernoNota">10 barcos, cuatro de una sola casilla</small></span></label>
         </fieldset>
-        <label class="marca"><input type="checkbox" id="repetir" checked><span>Quien acierta, repite</span></label>
-        <fieldset><legend>La máquina</legend>
+        <label class="marca"><input type="checkbox" id="repetir" checked><span data-t="repetir">Quien acierta, repite</span></label>
+        <fieldset><legend data-t="laMaquina">La máquina</legend>
           <div class="trio">
-            <label><input type="radio" name="nivel" value="facil"><span>Fácil</span></label>
-            <label><input type="radio" name="nivel" value="normal" checked><span>Normal</span></label>
-            <label><input type="radio" name="nivel" value="dificil"><span>Difícil</span></label>
+            <label><input type="radio" name="nivel" value="facil"><span data-t="facil">Fácil</span></label>
+            <label><input type="radio" name="nivel" value="normal" checked><span data-t="normal">Normal</span></label>
+            <label><input type="radio" name="nivel" value="dificil"><span data-t="dificil">Difícil</span></label>
           </div>
         </fieldset>
-        <p class="nota">Al buscar rival se juega siempre con la flota clásica y repitiendo al acertar.</p>
+        <p class="nota" data-t="rapidaNota">Al buscar rival se juega siempre con la flota clásica y repitiendo al acertar.</p>
       </details>
     </div>
-    <div class="sonidos" role="group" aria-label="Sonido"></div>
+    <div class="sonidos" role="group" aria-label="Sonido" data-t-aria-label="sonido"></div>
   </form>
+  <footer>
+    <div class="pie">
+      <p><span id="ano"></span><span data-t="pie"></span></p>
+      <nav>
+        <button type="button" data-hoja="como" data-t="comoSeJuega"></button>
+        <button type="button" data-hoja="creditos" data-t="creditos"></button>
+        <button type="button" id="compartir" data-t="compartirWeb"></button>
+        <button type="button" data-hoja="privacidad" data-t="privacidad"></button>
+      </nav>
+    </div>
+    <div class="webs">
+      <p data-t="webs"></p>
+      <a href="https://hotel-boardgame.net/" target="_blank" rel="noopener"><img src="enlaces/hotel-234x60.png" srcset="enlaces/hotel-234x60@2x.png 2x" width="234" height="60" data-t-alt="webHotel" alt=""></a>
+      <a href="https://blackgold-boardgame.net/" target="_blank" rel="noopener"><img src="enlaces/oro-negro-234x60.png" srcset="enlaces/oro-negro-234x60@2x.png 2x" width="234" height="60" data-t-alt="webOro" alt=""></a>
+    </div>
+  </footer>
 </main>
 
 <main id="espera" hidden>
@@ -67,24 +87,24 @@
     <p id="espera-texto"></p>
     <div id="espera-enlace">
       <p class="codigo" id="codigo"></p>
-      <button class="boton" type="button" id="copiar">Copiar enlace</button>
+      <button class="boton" type="button" id="copiar" data-t="copiar">Copiar enlace</button>
     </div>
-    <button class="boton claro" type="button" id="mientras" hidden>Jugar contra la máquina</button>
-    <button class="boton claro" type="button" data-salir>Cancelar</button>
-    <div class="sonidos" role="group" aria-label="Sonido"></div>
+    <button class="boton claro" type="button" id="mientras" hidden data-t="mientras">Jugar contra la máquina</button>
+    <button class="boton claro" type="button" data-salir data-t="cancelar">Cancelar</button>
+    <div class="sonidos" role="group" aria-label="Sonido" data-t-aria-label="sonido"></div>
   </div>
 </main>
 
 <main id="colocar" hidden>
   <section class="mar" id="mar-colocar"></section>
   <section class="panel">
-    <h2>Coloca tu flota</h2>
+    <h2 data-t="coloca">Coloca tu flota</h2>
     <p id="colocar-texto" role="status"></p>
     <div class="reloj" hidden><i></i><span></span></div>
     <button class="boton" type="button" id="lista">Listo</button>
-    <button class="boton claro" type="button" id="azar">Otra al azar</button>
-    <button class="boton claro" type="button" data-salir>Salir</button>
-    <div class="sonidos" role="group" aria-label="Sonido"></div>
+    <button class="boton claro" type="button" id="azar" data-t="azar">Otra al azar</button>
+    <button class="boton claro" type="button" data-salir data-t="salir">Salir</button>
+    <div class="sonidos" role="group" aria-label="Sonido" data-t-aria-label="sonido"></div>
   </section>
 </main>
 
@@ -97,29 +117,34 @@
     <div class="reloj" hidden><i></i><span></span></div>
     <div id="final" hidden>
       <button class="boton" type="button" id="revancha">Revancha</button>
-      <button class="boton claro" type="button" data-salir>Salir</button>
+      <button class="boton claro" type="button" data-salir data-t="salir">Salir</button>
     </div>
   </header>
   <section class="mar" id="mar-rival"><h3></h3></section>
   <aside>
     <section class="mar" id="mar-mio"><h3></h3></section>
     <div class="panel mandos">
-      <div class="frases" id="frases" role="group" aria-label="Frases"></div>
+      <div class="frases" id="frases" role="group" aria-label="Frases" data-t-aria-label="frases"></div>
       <div class="fila">
-        <div class="sonidos" role="group" aria-label="Sonido"></div>
-        <button class="boton claro" type="button" id="abandonar">Abandonar</button>
+        <div class="sonidos" role="group" aria-label="Sonido" data-t-aria-label="sonido"></div>
+        <button class="boton claro" type="button" id="abandonar" data-t="abandonar">Abandonar</button>
       </div>
     </div>
   </aside>
 </main>
 
 <dialog id="seguro" class="panel">
-  <h2>¿Abandonar la partida?</h2>
-  <p id="seguro-texto">Contará como derrota.</p>
+  <h2 data-t="seguro">¿Abandonar la partida?</h2>
+  <p id="seguro-texto" data-t="seguroNota">Contará como derrota.</p>
   <form method="dialog" class="fila">
-    <button class="boton" value="no">Seguir jugando</button>
-    <button class="boton peligro" value="si">Abandonar</button>
+    <button class="boton" value="no" data-t="seguir">Seguir jugando</button>
+    <button class="boton peligro" value="si" data-t="abandonar">Abandonar</button>
   </form>
+</dialog>
+<dialog id="hoja" class="panel" aria-labelledby="hoja-titulo">
+  <h2 id="hoja-titulo"></h2>
+  <div id="hoja-texto"></div>
+  <form method="dialog"><button class="boton" data-t="cerrar"></button></form>
 </dialog>
 <div id="aviso" role="alert" hidden></div>
 

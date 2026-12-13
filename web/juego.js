@@ -1,7 +1,10 @@
 // El navegador: pinta lo que cuenta el servidor y le manda lo que quiere hacer la persona.
 import { BARCOS, FLOTAS, FRASES, LADO, celdasDe, conflictos, flotaAlAzar, hundido, nombreCasilla } from './reglas.js';
-import { dibujoBarco, elBarco, elegirEpoca, epocaActual, nombreBarco, situar } from './barcos.js';
+import { dibujoBarco, elegirEpoca, epocaActual, nombreBarco, nombresDe, situar } from './barcos.js';
+import { cielo } from './cielo.js';
 import { crearCosta } from './costa.js';
+import { crearFauna } from './fauna.js';
+import { IDIOMAS, elegirIdioma, idioma, t, traducirPagina } from './idiomas.js';
 import { crearMusica } from './musica.js';
 import { avisos, conAudio, estaMudo, silenciar, sonar } from './sonido.js';
 
@@ -12,6 +15,7 @@ const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const agua = globalThis.crearAgua(lienzo, innerWidth < 760 ? { tiburones: 2, largoTiburon: 76 } : { tiburones: 3, largoTiburon: 115 });
 
 const costa = crearCosta(lienzo, $('#costa'), agua);
+const fauna = crearFauna(lienzo, $('#fauna'), agua, costa, sonar);
 
 // ---------- Sesión ----------
 // La llave de la plaza vive en la pestaña; una copia en localStorage permite volver si el
@@ -56,7 +60,7 @@ function conectar() {
     if (ws !== yo) return;
     ws = null;
     if (cerrada || (!sesion && !pendiente)) return;
-    avisar('Sin conexión. Reintentando…', true);
+    avisar(t('reconectando'), true);
     setTimeout(() => { if (!ws) conectar(); }, Math.min(8000, 500 * 2 ** reintento++));
   };
 }
@@ -66,18 +70,15 @@ function mandar(m) {
 }
 addEventListener('online', () => { if (!ws && sesion) conectar(); });
 
-const ERRORES = {
-  noexiste: 'Esa partida ya no existe.', llena: 'Esa partida ya ha empezado.', lleno: 'Ahora mismo no caben más partidas. Prueba en un rato.',
-  muchas: 'Has creado muchas partidas seguidas. Prueba en un rato.', flota: 'Esa colocación no vale.', servidor: 'Algo ha fallado. Prueba otra vez.',
-};
+const ERRORES = { noexiste: 'errorNoexiste', llena: 'errorLlena', lleno: 'errorLleno', muchas: 'errorMuchas', flota: 'errorFlota', servidor: 'errorServidor' };
 
 function llega(m) {
   if (m.t === 'sala') return alaCola(m);
   if (m.t === 'frase') return decir(m);
   if (m.t === 'fuera') return aPortada();
-  if (m.t === 'sustituido') { cerrada = true; return avisar('Sigues la partida en otra pestaña.', true); }
+  if (m.t === 'sustituido') { cerrada = true; return avisar(t('otraPestana'), true); }
   if (m.t === 'error') {
-    if (ERRORES[m.error]) avisar(ERRORES[m.error]);
+    if (ERRORES[m.error]) avisar(t(ERRORES[m.error]));
     if (!vista || m.error === 'noexiste') aPortada();
   }
 }
@@ -144,7 +145,7 @@ function crearTablero(donde, alTocar) {
         const r = tiros[k];
         if (r) c.dataset.r = r; else { delete c.dataset.r; c.classList.remove('nueva'); }
         c.classList.toggle('ultima', k === ultima);
-        if (alTocar) c.setAttribute('aria-label', nombreCasilla(k) + ({ agua: ', agua', tocado: ', tocado', libre: ', sin barco' }[r] ?? ''));
+        if (alTocar) c.setAttribute('aria-label', nombreCasilla(k) + (r ? `, ${t({ agua: 'casillaAgua', tocado: 'casillaTocado', libre: 'casillaLibre' }[r])}` : ''));
       });
     },
     /** Centro de una casilla, en píxeles del canvas del agua. */
@@ -170,6 +171,7 @@ const PANTALLAS = ['portada', 'espera', 'colocar', 'combate'];
 function mostrar(cual) {
   if (!$('#' + cual).hidden) return;
   for (const p of PANTALLAS) $('#' + p).hidden = p !== cual;
+  fauna.irse(); // lo que era un claro puede ser ahora un tablero
   costa.situar();
   scrollTo(0, 0);
 }
@@ -186,6 +188,7 @@ $('#epocas').addEventListener('change', (e) => {
   elegirEpoca(e.target.value);
   anotar(casa, 'flota-epoca', epocaActual());
   musica?.elegir(epocaActual());
+  costa.situar();
   pintarEpoca();
 });
 
@@ -226,11 +229,10 @@ async function pintarPortada() {
   mostrar('portada');
   $('#invitacion').hidden = $('#aceptar').hidden = !invitado;
   $('#modos').hidden = !!invitado;
-  if (invitado) $('#invitacion').textContent = `${invitado.anfitrion} te reta a hundir la flota`;
+  if (invitado) $('#invitacion').textContent = t('reto', { quien: invitado.anfitrion || t('marinero') });
   try {
     const a = await (await fetch('/api/ahora')).json();
-    $('#ahora').textContent = a.buscando ? 'Hay alguien buscando rival ahora mismo.'
-      : a.partidas ? `${a.partidas} ${a.partidas === 1 ? 'partida' : 'partidas'} en juego ahora mismo.` : '';
+    $('#ahora').textContent = a.buscando ? t('hayAlguien') : a.partidas ? t('enJuego', { n: a.partidas }) : '';
   } catch {}
 }
 setInterval(() => { if (!$('#portada').hidden && !document.hidden) pintarPortada(); }, 10_000);
@@ -238,8 +240,8 @@ setInterval(() => { if (!$('#portada').hidden && !document.hidden) pintarPortada
 // --- Espera
 function pintarEspera(v) {
   mostrar('espera');
-  $('#espera-titulo').textContent = v.publica ? 'Buscando rival…' : 'Invita a tu rival';
-  $('#espera-texto').textContent = v.publica ? 'Empezaréis en cuanto llegue alguien.' : 'Mándale el enlace. La partida empieza cuando entre.';
+  $('#espera-titulo').textContent = t(v.publica ? 'buscando' : 'invita');
+  $('#espera-texto').textContent = t(v.publica ? 'buscandoNota' : 'invitaNota');
   $('#espera-enlace').hidden = v.publica;
   $('#mientras').hidden = !v.publica;
   $('#codigo').textContent = v.codigo;
@@ -247,10 +249,10 @@ function pintarEspera(v) {
 $('#copiar').addEventListener('click', async () => {
   const enlace = `${location.origin}/?sala=${vista.codigo}`;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: 'Flota Turquesa', text: 'Te reto a hundir la flota', url: enlace }); } catch {}
+    try { await navigator.share({ title: 'Flota Turquesa', text: t('compartir'), url: enlace }); } catch {}
     return;
   }
-  try { await navigator.clipboard.writeText(enlace); $('#copiar').textContent = 'Enlace copiado'; setTimeout(() => { $('#copiar').textContent = 'Copiar enlace'; }, 1800); }
+  try { await navigator.clipboard.writeText(enlace); $('#copiar').textContent = t('copiado'); setTimeout(() => { $('#copiar').textContent = t('copiar'); }, 1800); }
   catch { avisar(enlace, true); }
 });
 $('#mientras').addEventListener('click', () => crear('maquina'));
@@ -286,14 +288,12 @@ function repintarFlota() {
     el.disabled = lista;
     el.classList.toggle('movil', !lista);
     el.classList.toggle('mal', malos.has(i));
-    el.setAttribute('aria-label', `${nombreBarco(b.tipo)}, ${b.n === 1 ? '1 casilla' : `${b.n} casillas`}, ${b.v ? 'vertical' : 'horizontal'} en ${nombreCasilla(b.f * LADO + b.c)}${malos.has(i) ? ', demasiado cerca de otro' : ''}`);
+    el.setAttribute('aria-label', t('barcoColocado', { barco: nombreBarco(b.tipo), n: b.n, vertical: b.v, sitio: nombreCasilla(b.f * LADO + b.c), mal: malos.has(i) }));
   });
   $('#lista').disabled = lista || malos.size > 0;
   $('#azar').disabled = lista;
-  $('#lista').textContent = lista ? 'Flota lista' : 'Listo';
-  $('#colocar-texto').textContent = lista ? `Esperando a ${vista.rival.nombre}…`
-    : malos.size ? 'Los barcos no pueden tocarse, ni en diagonal.'
-      : 'Arrastra los barcos para moverlos y tócalos para girarlos.';
+  $('#lista').textContent = t(lista ? 'flotaLista' : 'listo');
+  $('#colocar-texto').textContent = lista ? t('esperandoA', { quien: deNombre(vista.rival) }) : t(malos.size ? 'pegados' : 'arrastra');
 }
 const encajar = (b) => ({ ...b, f: Math.max(0, Math.min(LADO - (b.v ? b.n : 1), b.f)), c: Math.max(0, Math.min(LADO - (b.v ? 1 : b.n), b.c)) });
 
@@ -375,26 +375,23 @@ function recuento(donde, tipos, caidos) {
   const quedan = caidos.map((b) => b.tipo), html = tipos.map((tipo) => {
     const i = quedan.indexOf(tipo);
     if (i >= 0) quedan.splice(i, 1);
-    return `<li style="--n:${BARCOS[tipo].n}" class="${i >= 0 ? 'caido' : ''}" aria-label="${nombreBarco(tipo)}${i >= 0 ? ', hundido' : ''}">${dibujoBarco(tipo)}</li>`;
+    return `<li style="--n:${BARCOS[tipo].n}" class="${i >= 0 ? 'caido' : ''}" aria-label="${nombreBarco(tipo)}${i >= 0 ? `, ${t('hundido')}` : ''}">${dibujoBarco(tipo)}</li>`;
   }).join('');
   if (donde.dataset.html !== html) { donde.innerHTML = html; donde.dataset.html = html; }
 }
 
-const MOTIVOS = {
-  hundida: (g, r) => (g ? 'Has hundido toda su flota.' : `${r} ha hundido tu flota.`),
-  abandono: (g, r) => (g ? `${r} ha abandonado.` : 'Has abandonado.'),
-  ausente: (g, r) => (g ? `${r} ha dejado de jugar.` : 'Has estado demasiados turnos sin disparar.'),
-};
-const deNombre = (r) => (r.nivel ? 'la máquina' : r.nombre);
+const deNombre = (r) => (r.nivel ? t('laMaquina') : r.nombre || t('marinero'));
+function motivo(v) {
+  if (v.motivo === 'hundida' && !v.gano && v.rival.nivel) return t('pierdeHundidaMaquina');
+  return t((v.gano ? 'gana' : 'pierde') + { hundida: 'Hundida', abandono: 'Abandono', ausente: 'Ausente' }[v.motivo], { quien: deNombre(v.rival) });
+}
 const puntos = (p) => (p.disparos ? Math.round((p.aciertos / p.disparos) * 100) : 0);
-const mayus = (s) => s[0].toUpperCase() + s.slice(1);
 
 function parte(v) {
   const u = v.ultimo;
-  if (!u) return v.miTurno ? 'Empiezas tú. Elige una casilla de sus aguas.' : 'Empieza tu rival.';
-  const sitio = nombreCasilla(u.k), barco = u.barco && elBarco(u.barco.tipo);
-  if (u.mio) return u.r === 'hundido' ? `${sitio}: ¡has hundido ${barco}!` : u.r === 'tocado' ? `${sitio}: tocado.${v.miTurno ? ' Repites.' : ''}` : `${sitio}: agua.`;
-  return u.r === 'hundido' ? `${sitio}: te ha hundido ${barco}.` : u.r === 'tocado' ? `${sitio}: te ha dado.` : `${sitio}: ha fallado.`;
+  if (!u) return t(v.miTurno ? 'empiezas' : 'empieza');
+  const clave = u.mio ? { hundido: 'hundes', tocado: v.miTurno ? 'tocasRepites' : 'tocas', agua: 'fallas' } : { hundido: 'teHunde', tocado: 'teToca', agua: 'falla' };
+  return t(clave[u.r], { sitio: nombreCasilla(u.k), ...(u.barco && nombresDe(u.barco.tipo)) });
 }
 
 function pintarCombate(v) {
@@ -408,24 +405,24 @@ function pintarCombate(v) {
   marRival.pintarTiros(r.tiros, u?.mio ? u.k : -1);
   marRival.el.querySelector('.mira')?.classList.remove('mira');
 
-  $('#mar-rival h3').textContent = r.nivel ? 'Aguas de la máquina' : `Aguas de ${r.nombre}`;
-  $('#mar-mio h3').textContent = 'Tu flota';
+  $('#mar-rival h3').textContent = r.nivel ? t('aguasMaquina') : t('aguasDe', { quien: deNombre(r) });
+  $('#mar-mio h3').textContent = t('tuFlota');
   const tipos = FLOTAS[v.opciones.flota];
   recuento($('#mar-rival .recuento'), tipos, r.barcos.filter((b) => cae(r, b)));
   recuento($('#mar-mio .recuento'), tipos, yo.barcos.filter((b) => cae(yo, b)));
 
   marRival.el.classList.toggle('apuntable', v.miTurno);
   $('#mar-rival').classList.toggle('dormido', !v.miTurno && !fin);
-  $('#turno').textContent = fin ? (v.gano ? '¡Victoria!' : 'Has perdido') : v.miTurno ? 'Tu turno' : `Turno de ${deNombre(r)}`;
+  $('#turno').textContent = fin ? t(v.gano ? 'victoria' : 'derrota') : v.miTurno ? t('tuTurno') : r.nivel ? t('turnoMaquina') : t('turnoDe', { quien: deNombre(r) });
   $('#parte').textContent = fin
-    ? `${MOTIVOS[v.motivo](v.gano, mayus(deNombre(r)))} Puntería: ${puntos(yo)} %, la suya ${puntos(r)} %. Marcador: ${yo.victorias} a ${r.victorias}.`
-    : !r.conectado ? `${r.nombre} se ha quedado sin conexión. Si no vuelve pronto, ganas tú.` : parte(v);
-  document.title = !fin && v.miTurno ? '¡Tu turno! · Flota Turquesa' : 'Flota Turquesa';
+    ? `${motivo(v)} ${t('resumen', { yo: puntos(yo), el: puntos(r), a: yo.victorias, b: r.victorias })}`
+    : !r.conectado ? t('sinConexion', { quien: deNombre(r) }) : parte(v);
+  document.title = !fin && v.miTurno ? `${t('avisoTurno')} · Flota Turquesa` : 'Flota Turquesa';
 
   $('#final').hidden = !fin;
   const b = $('#revancha');
   b.disabled = r.ido || yo.revancha;
-  b.textContent = r.ido ? 'Se ha ido' : yo.revancha ? 'Esperando…' : r.revancha ? 'Aceptar revancha' : 'Revancha';
+  b.textContent = t(r.ido ? 'seHaIdo' : yo.revancha ? 'esperando' : r.revancha ? 'aceptarRevancha' : 'revancha');
   $('#abandonar').hidden = fin;
   $('#frases').hidden = !!r.nivel || r.ido;
 }
@@ -470,7 +467,7 @@ async function aplicar(v) {
     if ($('#seguro').open) $('#seguro').close();
     if (innerWidth < 760) scrollTo({ top: 0, behavior: quieto.matches ? 'auto' : 'smooth' });
     setTimeout(() => sonar(v.gano ? 'gana' : 'pierde'), 500);
-    if (v.gano) for (let i = 0; i < 8; i++) setTimeout(() => agua.salpicar(Math.random() * lienzo.clientWidth, Math.random() * lienzo.clientHeight, 1), 300 + i * 220);
+    if (v.gano) setTimeout(() => { if (vista?.fase === 'fin') fauna.delfines(); }, 900);
   }
 }
 
@@ -508,7 +505,7 @@ function pintarReloj() {
 setInterval(pintarReloj, 200);
 
 // --- Frases, sonido y salida
-$('#frases').innerHTML = FRASES.map((f, i) => `<button type="button" data-f="${i}">${f}</button>`).join('');
+$('#frases').innerHTML = Array.from({ length: FRASES }, (_, i) => `<button type="button" data-f="${i}" data-t="frase${i}"></button>`).join('');
 $('#frases').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -522,7 +519,7 @@ function decir({ mia, id }) {
   const d = document.createElement('div');
   d.className = 'bocadillo';
   d.setAttribute('role', 'status');
-  d.textContent = FRASES[id];
+  d.textContent = t(`frase${id}`);
   mar.append(d);
   setTimeout(() => d.remove(), 2600);
   if (!mia) sonar('frase');
@@ -531,10 +528,22 @@ function decir({ mia, id }) {
 // La música arranca con el primer toque (antes el navegador no deja) y calla con la pestaña oculta
 let musica = null, conMusica = leer(casa, 'flota-musica') !== false;
 const tocarMusica = () => { if (musica) conMusica && !document.hidden ? musica.empezar() : musica.parar(); };
+let trueno = null;
 function ambientar(v) {
-  const vivos = (t, total) => total - t.barcos.filter((b) => hundido(t, b)).length;
-  const total = v && FLOTAS[v.opciones.flota].length;
-  musica?.escena({ combate: v?.fase === 'combate', mio: !!v?.miTurno, tension: v?.fase === 'combate' && Math.min(vivos(v.yo, total), vivos(v.rival, total)) === 1 });
+  const { tarde, tormenta } = cielo(v);
+  musica?.escena({ combate: v?.fase === 'combate', mio: !!v?.miTurno, tension: tormenta });
+  agua.ajustar({ tarde, tormenta: +tormenta });
+  // Las palmeras no las pinta el agua: se les da la misma luz
+  $('#costa').style.setProperty('--luz', tormenta ? 'sepia(0) saturate(.6) brightness(.93)' : `sepia(${(0.22 * tarde).toFixed(2)}) saturate(1) brightness(1)`);
+  if (!tormenta) { clearTimeout(trueno); trueno = null; } else if (!trueno) { tronar(6000); fauna.pronto(); }
+}
+function tronar(ms) {
+  trueno = setTimeout(() => {
+    tronar(13000 + Math.random() * 14000);
+    if (document.hidden) return;
+    agua.relampago();
+    setTimeout(() => { if (trueno) sonar('trueno'); }, 500 + Math.random() * 900);
+  }, ms);
 }
 conAudio((ctx) => {
   musica = crearMusica(ctx, ctx.destination);
@@ -550,8 +559,8 @@ document.addEventListener('visibilitychange', tocarMusica);
 
 const TACHA = '<path class="tacha" d="M4 4L20 20"/>';
 for (const caja of document.querySelectorAll('.sonidos')) caja.innerHTML =
-  `<button type="button" data-musica><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V6L20 4V16"/>${TACHA}</svg>Música</button>
-   <button type="button" data-efectos><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500V14.500H8L13 19V5L8 9.500ZM16.500 9Q18.500 12 16.500 15M19 6.500Q23 12 19 17.500"/>${TACHA}</svg>Efectos</button>`;
+  `<button type="button" data-musica><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V6L20 4V16"/>${TACHA}</svg><span data-t="musica"></span></button>
+   <button type="button" data-efectos><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500V14.500H8L13 19V5L8 9.500ZM16.500 9Q18.500 12 16.500 15M19 6.500Q23 12 19 17.500"/>${TACHA}</svg><span data-t="efectos"></span></button>`;
 function pintarSonido() {
   for (const b of document.querySelectorAll('[data-musica]')) b.setAttribute('aria-pressed', conMusica);
   for (const b of document.querySelectorAll('[data-efectos]')) b.setAttribute('aria-pressed', !estaMudo());
@@ -574,6 +583,37 @@ $('#abandonar').addEventListener('click', preguntar);
 $('#revancha').addEventListener('click', () => mandar({ t: 'revancha' }));
 $('#seguro').addEventListener('close', () => { if ($('#seguro').returnValue === 'si') salir(); });
 
+// ---------- Pie ----------
+$('#ano').textContent = `© ${new Date().getFullYear()} · `;
+const HOJAS = { como: ['comoSeJuega', 'comoLista'], creditos: ['creditos', 'creditosLista'], privacidad: ['privacidad', 'privacidadLista'] };
+$('#portada footer').addEventListener('click', async (e) => {
+  const hoja = HOJAS[e.target.closest('[data-hoja]')?.dataset.hoja];
+  if (hoja) {
+    const lista = document.createElement(hoja[0] === 'creditos' ? 'dl' : 'ul');
+    for (const x of t(hoja[1])) for (const [etiqueta, texto] of Array.isArray(x) ? [['dt', x[0]], ['dd', x[1]]] : [['li', x]])
+      lista.append(Object.assign(document.createElement(etiqueta), { textContent: texto }));
+    $('#hoja-titulo').textContent = t(hoja[0]);
+    $('#hoja-texto').replaceChildren(lista);
+    return $('#hoja').showModal();
+  }
+  if (e.target.id !== 'compartir') return;
+  const url = `${location.origin}/`;
+  if (navigator.share) { try { await navigator.share({ title: 'Flota Turquesa', text: t('invitacionWeb'), url }); } catch {} return; }
+  try { await navigator.clipboard.writeText(url); avisar(t('copiado')); } catch { avisar(url, true); }
+});
+$('#hoja').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // tocar fuera
+
+// ---------- Idioma ----------
+const cualIdioma = $('#idioma');
+cualIdioma.innerHTML = Object.entries(IDIOMAS).map(([l, n]) => `<option value="${l}" lang="${l}">${n}</option>`).join('');
+function ponerIdioma() {
+  cualIdioma.value = idioma();
+  cualIdioma.previousElementSibling.textContent = idioma().toUpperCase();
+  traducirPagina();
+}
+cualIdioma.addEventListener('change', () => { elegirIdioma(cualIdioma.value); ponerIdioma(); pintarPortada(); });
+ponerIdioma();
+
 // ---------- Arranque ----------
 if (sesion) conectar();
 else {
@@ -581,7 +621,7 @@ else {
     try {
       const s = await (await fetch(`/api/sala/${pedida}`)).json();
       if (s.libre) invitado = { codigo: pedida, anfitrion: s.anfitrion };
-      else avisar(ERRORES[s.existe ? 'llena' : 'noexiste']);
+      else avisar(t(ERRORES[s.existe ? 'llena' : 'noexiste']));
     } catch {}
   }
   if (!invitado) history.replaceState(null, '', location.pathname);

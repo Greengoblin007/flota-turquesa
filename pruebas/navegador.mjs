@@ -12,7 +12,7 @@ await new Promise((ok) => proceso.stdout.once('data', ok));
 const nav = await chromium.launch({ channel: 'chrome', headless: true });
 const fallos = [];
 async function abrir(opciones, quien) {
-  const ctx = await nav.newContext({ permissions: ['clipboard-read', 'clipboard-write'], ...opciones });
+  const ctx = await nav.newContext({ locale: 'es-ES', permissions: ['clipboard-read', 'clipboard-write'], ...opciones });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => fallos.push(`${quien}: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && fallos.push(`${quien}: ${m.text()}`));

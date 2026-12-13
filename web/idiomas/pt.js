@@ -1,0 +1,88 @@
+// Português europeu
+export default {
+  descripcion: 'Batalha naval online, em águas das Caraíbas. Joga com um amigo por link, com quem estiver ligado ou contra o computador. Grátis e sem registo.',
+  lema: 'Batalha naval em águas das Caraíbas',
+  idioma: 'Idioma',
+
+  nombre: 'O teu nome', marinero: 'Marinheiro',
+  tusBarcos: 'Os teus navios', modernos: 'Modernos', vela: 'À vela',
+  reto: '{quien} desafia-te para uma batalha naval', entrar: 'Entrar no jogo', otraCosa: 'Jogar outra coisa',
+  amigo: 'Jogar com um amigo', rapida: 'Procurar adversário', maquina: 'Contra o computador',
+  hayAlguien: 'Há alguém à procura de adversário neste momento.',
+  enJuego: ({ n }) => `${n} ${n === 1 ? 'jogo' : 'jogos'} a decorrer neste momento.`,
+  reglas: 'Regras do jogo', flota: 'Frota',
+  clasica: 'Clássica', clasicaNota: '5 navios, de cinco a duas casas',
+  cuaderno: 'De caderno', cuadernoNota: '10 navios, quatro de uma só casa',
+  repetir: 'Quem acerta joga outra vez', laMaquina: 'O computador', facil: 'Fácil', normal: 'Normal', dificil: 'Difícil',
+  rapidaNota: 'Ao procurar adversário, joga-se sempre com a frota clássica e quem acerta joga outra vez.',
+  sonido: 'Som', musica: 'Música', efectos: 'Efeitos',
+
+  buscando: 'À procura de adversário…', buscandoNota: 'O jogo começa assim que chegar alguém.',
+  invita: 'Convida o teu adversário', invitaNota: 'Envia-lhe o link. O jogo começa quando entrar.',
+  copiar: 'Copiar link', copiado: 'Link copiado', compartir: 'Desafio-te para uma batalha naval',
+  mientras: 'Jogar contra o computador', cancelar: 'Cancelar',
+
+  coloca: 'Posiciona a tua frota', listo: 'Pronto', flotaLista: 'Frota pronta', azar: 'Outra ao acaso', salir: 'Sair',
+  esperandoA: 'À espera de {quien}…', pegados: 'Os navios não se podem tocar, nem na diagonal.',
+  arrastra: 'Arrasta os navios para os mover e toca neles para os rodar.',
+  barcoColocado: ({ barco, n, vertical, sitio, mal }) => `${barco}, ${n} ${n === 1 ? 'casa' : 'casas'}, ${vertical ? 'vertical' : 'horizontal'} em ${sitio}${mal ? ', demasiado perto de outro' : ''}`,
+
+  tuFlota: 'A tua frota', aguasDe: 'Águas de {quien}', aguasMaquina: 'Águas do computador',
+  tuTurno: 'É a tua vez', turnoDe: 'É a vez de {quien}', turnoMaquina: 'É a vez do computador', avisoTurno: 'É a tua vez!',
+  empiezas: 'Começas tu. Escolhe uma casa nas águas adversárias.', empieza: 'Começa o teu adversário.',
+  hundes: '{sitio}: afundaste {barco}!', tocas: '{sitio}: acertaste.', tocasRepites: '{sitio}: acertaste. Joga outra vez.', fallas: '{sitio}: água.',
+  teHunde: '{sitio}: afundou {tuyo}.', teToca: '{sitio}: acertou-te.', falla: '{sitio}: falhou.',
+  sinConexion: '{quien} ficou sem ligação. Se não voltar em breve, ganhas tu.',
+  casillaAgua: 'água', casillaTocado: 'acertado', casillaLibre: 'sem navio', hundido: 'afundado',
+  frases: 'Frases', frase0: 'Boa sorte!', frase1: 'Bom tiro!', frase2: 'Foi por um triz!', frase3: 'A todo o vapor!', frase4: 'Glu, glu, glu…', frase5: 'Bom jogo!',
+
+  victoria: 'Vitória!', derrota: 'Perdeste',
+  ganaHundida: 'Afundaste toda a frota adversária.', pierdeHundida: '{quien} afundou a tua frota.', pierdeHundidaMaquina: 'O computador afundou a tua frota.',
+  ganaAbandono: '{quien} desistiu.', pierdeAbandono: 'Desististe.',
+  ganaAusente: '{quien} deixou de jogar.', pierdeAusente: 'Estiveste demasiados turnos sem disparar.',
+  resumen: 'Pontaria: {yo}%, a do adversário {el}%. Resultado: {a} a {b}.',
+  revancha: 'Desforra', seHaIdo: 'Foi-se embora', esperando: 'À espera…', aceptarRevancha: 'Aceitar desforra',
+  abandonar: 'Desistir', seguro: 'Desistir do jogo?', seguroNota: 'Conta como derrota.', seguir: 'Continuar a jogar',
+
+  reconectando: 'Sem ligação. A tentar de novo…', otraPestana: 'Continuas o jogo noutro separador.',
+  errorNoexiste: 'Esse jogo já não existe.', errorLlena: 'Esse jogo já começou.',
+  errorLleno: 'De momento não cabem mais jogos. Tenta daqui a pouco.', errorMuchas: 'Criaste muitos jogos seguidos. Tenta daqui a pouco.',
+  errorFlota: 'Essa disposição não é válida.', errorServidor: 'Algo correu mal. Tenta outra vez.',
+
+  // Pie de página
+  pie: 'Flota Turquesa: batalha naval para jogar no navegador. Projeto pessoal sem fins lucrativos.',
+  comoSeJuega: 'Como se joga',
+  creditos: 'Créditos',
+  compartirWeb: 'Partilhar',
+  privacidad: 'Privacidade',
+  cerrar: 'Fechar',
+  invitacionWeb: 'Que tal uma batalha naval? Grátis, no navegador.',
+  webs: 'Sites amigos',
+  webHotel: 'Hotel: o jogo de tabuleiro dos hotéis, online e grátis',
+  webOro: 'Oro Negro: o jogo de tabuleiro do petróleo, online e grátis',
+  comoLista: [
+    'Cada jogador posiciona a sua frota num tabuleiro de 10\u00a0×\u00a010. Os navios não se podem tocar, nem na diagonal.',
+    'À vez, escolhe-se uma casa nas águas adversárias: água, acertado ou afundado.',
+    'Quem acerta joga outra vez (pode desativar-se ao criar o jogo).',
+    'Ganha quem afundar primeiro toda a frota adversária.',
+    'Contra outra pessoa há 40 segundos por turno. Três turnos seguidos sem disparar e perde-se o jogo.',
+  ],
+  creditosLista: [
+    ['O jogo', 'Desenhos, água animada e programa próprios. Projeto pessoal sem fins lucrativos.'],
+    ['Música e efeitos', 'É o próprio jogo que os compõe e toca enquanto jogas: não há nenhuma gravação.'],
+    ['Tipo de letra', 'Fredoka (Milena Brandão e Hafontia), com licença SIL Open Font.'],
+  ],
+  privacidadLista: [
+    'Este site não usa cookies, nem publicidade, nem registo, e não conta as visitas.',
+    'O teu navegador guarda no teu dispositivo o teu nome, as tuas definições e o teu lugar no jogo.',
+    'O servidor guarda os jogos enquanto duram, para que um reinício não os interrompa, com o nome que escolheres.',
+    'Para evitar abusos, o servidor recorda em memória, durante cerca de uma hora, de que endereço IP são criados os jogos.',
+    'O tipo de letra vem do Google Fonts, por isso a Google recebe o teu endereço IP ao abrires a página. Tudo o resto é servido daqui.',
+  ],
+
+  posesivos: { 'o ': 'o teu ', 'a ': 'a tua ' },
+  barcos: {
+    moderna: { portaaviones: 'o porta-aviões', acorazado: 'o couraçado', crucero: 'o cruzador', submarino: 'o submarino', patrullera: 'a lancha de patrulha', lancha: 'a lancha' },
+    vela: { portaaviones: 'o galeão', acorazado: 'a nau', crucero: 'a caravela', submarino: 'o navio pirata', patrullera: 'a escuna', lancha: 'o bote' },
+  },
+};
