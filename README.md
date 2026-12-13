@@ -5,7 +5,7 @@ contra la máquina. Sin registro y sin compilar nada.
 
 ```bash
 npm start        # http://localhost:3005 (PORT y HOST lo cambian)
-npm test         # reglas, máquina y servidor
+npm test         # reglas, máquina, música y servidor
 npm run test:navegador   # una partida entera entre dos Chrome (necesita @playwright/test)
 ```
 
@@ -15,6 +15,8 @@ Aquí dentro usa el `ws` del proyecto de arriba. Si se mueve la carpeta a otro s
 - `web/agua.js`: el agua y los tiburones (WebGL, sin dependencias). `demo/` la enseña con controles.
 - `web/barcos.js` y `web/veleros.js`: los dibujos de la flota, moderna o de vela. Es una preferencia de
   cada jugador: reglas y servidor no cambian. `web/juego.js`: la interfaz.
+- `web/compositor.js` y `web/musica.js`: la música, que se compone sobre la marcha (calipso o vals
+  marinero, según la flota) y sigue la partida. `web/sonido.js`: los efectos.
 - `servidor/servidor.js`: salas, turnos y plazos. Manda a cada jugador solo lo que puede saber: los
   barcos del rival a flote no salen del servidor hasta el final.
 - `servidor/maquina.js`: los tres niveles; juega con la misma información que una persona.

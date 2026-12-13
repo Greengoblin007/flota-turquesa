@@ -1,7 +1,8 @@
 // El navegador: pinta lo que cuenta el servidor y le manda lo que quiere hacer la persona.
 import { BARCOS, FLOTAS, FRASES, LADO, celdasDe, conflictos, flotaAlAzar, hundido, nombreCasilla } from './reglas.js';
 import { dibujoBarco, elBarco, elegirEpoca, epocaActual, nombreBarco, situar } from './barcos.js';
-import { estaMudo, silenciar, sonar } from './sonido.js';
+import { crearMusica } from './musica.js';
+import { avisos, conAudio, estaMudo, silenciar, sonar } from './sonido.js';
 
 const $ = (s) => document.querySelector(s);
 const lienzo = $('#agua');
@@ -180,6 +181,7 @@ pintarEpoca();
 $('#epocas').addEventListener('change', (e) => {
   elegirEpoca(e.target.value);
   anotar(casa, 'flota-epoca', epocaActual());
+  musica?.elegir(epocaActual());
   pintarEpoca();
 });
 
@@ -213,6 +215,7 @@ function aPortada() {
   visto = null;
   document.title = 'Flota Turquesa';
   if ($('#seguro').open) $('#seguro').close();
+  ambientar(null);
   pintarPortada();
 }
 async function pintarPortada() {
@@ -447,6 +450,7 @@ async function aplicar(v) {
   if (!sesion) return;
   visto = vista = v;
   plazo(v);
+  ambientar(v);
   if (v.fase === 'espera') return pintarEspera(v);
   if (v.fase === 'colocar') {
     if (misma && antes.fase === 'espera') sonar('turno');
@@ -519,8 +523,41 @@ function decir({ mia, id }) {
   setTimeout(() => d.remove(), 2600);
   if (!mia) sonar('frase');
 }
-const pintarSonido = () => { $('#sonido').textContent = estaMudo() ? 'Poner sonido' : 'Quitar sonido'; };
-$('#sonido').addEventListener('click', () => { silenciar(!estaMudo()); pintarSonido(); });
+
+// La música arranca con el primer toque (antes el navegador no deja) y calla con la pestaña oculta
+let musica = null, conMusica = leer(casa, 'flota-musica') !== false;
+const tocarMusica = () => { if (musica) conMusica && !document.hidden ? musica.empezar() : musica.parar(); };
+function ambientar(v) {
+  const vivos = (t, total) => total - t.barcos.filter((b) => hundido(t, b)).length;
+  const total = v && FLOTAS[v.opciones.flota].length;
+  musica?.escena({ combate: v?.fase === 'combate', mio: !!v?.miTurno, tension: v?.fase === 'combate' && Math.min(vivos(v.yo, total), vivos(v.rival, total)) === 1 });
+}
+conAudio((ctx) => {
+  musica = crearMusica(ctx, ctx.destination);
+  musica.elegir(epocaActual());
+  ambientar(vista);
+  tocarMusica();
+});
+avisos.suena = (e) => {
+  if (['agua', 'tocado', 'hundido'].includes(e)) musica?.apartar(0.5, e === 'hundido' ? 1 : 0.4);
+  if (['gana', 'pierde'].includes(e)) musica?.apartar(0.15, 1.6);
+};
+document.addEventListener('visibilitychange', tocarMusica);
+
+const TACHA = '<path class="tacha" d="M4 4L20 20"/>';
+for (const caja of document.querySelectorAll('.sonidos')) caja.innerHTML =
+  `<button type="button" data-musica><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V6L20 4V16"/>${TACHA}</svg>Música</button>
+   <button type="button" data-efectos><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500V14.500H8L13 19V5L8 9.500ZM16.500 9Q18.500 12 16.500 15M19 6.500Q23 12 19 17.500"/>${TACHA}</svg>Efectos</button>`;
+function pintarSonido() {
+  for (const b of document.querySelectorAll('[data-musica]')) b.setAttribute('aria-pressed', conMusica);
+  for (const b of document.querySelectorAll('[data-efectos]')) b.setAttribute('aria-pressed', !estaMudo());
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-musica]')) { conMusica = !conMusica; anotar(casa, 'flota-musica', conMusica); tocarMusica(); }
+  else if (e.target.closest('[data-efectos]')) silenciar(!estaMudo());
+  else return;
+  pintarSonido();
+});
 pintarSonido();
 
 function salir() {

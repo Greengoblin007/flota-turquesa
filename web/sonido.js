@@ -1,6 +1,11 @@
 // Efectos sintetizados: nada que descargar.
 let ctx = null, ruido = null;
 let mudo = false;
+const pendientes = [];
+/** Llama a f(ctx) en cuanto se pueda sonar: ya, o con el primer toque. */
+export function conAudio(f) { ctx ? f(ctx) : pendientes.push(f); }
+/** Avisa de cada efecto que suena, para que la música le deje sitio. */
+export const avisos = { suena: null };
 try { mudo = localStorage.getItem('flota-mudo') === '1'; } catch {}
 
 export const estaMudo = () => mudo;
@@ -18,6 +23,7 @@ function preparar() {
     ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = ruido.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    for (const f of pendientes.splice(0)) f(ctx);
   }
   if (ctx.state === 'suspended') ctx.resume();
 }
@@ -54,5 +60,7 @@ const EFECTOS = {
 };
 
 export function sonar(nombre) {
-  if (!mudo && ctx?.state === 'running') EFECTOS[nombre]();
+  if (mudo || ctx?.state !== 'running') return;
+  avisos.suena?.(nombre);
+  EFECTOS[nombre]();
 }
