@@ -77,7 +77,7 @@ export default {
     'O teu navegador guarda no teu dispositivo o teu nome, as tuas definições e o teu lugar no jogo.',
     'O servidor guarda os jogos enquanto duram, para que um reinício não os interrompa, com o nome que escolheres.',
     'Para evitar abusos, o servidor recorda em memória, durante cerca de uma hora, de que endereço IP são criados os jogos.',
-    'O tipo de letra vem do Google Fonts, por isso a Google recebe o teu endereço IP ao abrires a página. Tudo o resto é servido daqui.',
+    'Tudo, tipo de letra incluído, é servido daqui: o teu navegador não contacta mais ninguém.',
   ],
 
   posesivos: { 'o ': 'o teu ', 'a ': 'a tua ' },

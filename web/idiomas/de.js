@@ -80,7 +80,7 @@ export default {
     'Dein Browser speichert deinen Namen, deine Einstellungen und deinen Platz im Spiel auf deinem Gerät.',
     'Der Server speichert Spiele, solange sie dauern, damit ein Neustart sie nicht abbricht, mit dem Namen, den du wählst.',
     'Gegen Missbrauch merkt sich der Server etwa eine Stunde lang im Arbeitsspeicher, von welcher IP-Adresse Spiele erstellt wurden.',
-    'Die Schrift kommt von Google Fonts, daher erhält Google beim Öffnen der Seite deine IP-Adresse. Alles andere kommt direkt von hier.',
+    'Alles, auch die Schrift, kommt direkt von hier: Dein Browser spricht mit niemandem sonst.',
   ],
 
   posesivos: { 'den ': 'deinen ', 'das ': 'dein ', 'die ': 'deine ' },

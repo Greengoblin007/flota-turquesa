@@ -76,7 +76,7 @@ export default {
     'Your browser keeps your name, your settings and your seat in the game on your device.',
     'The server keeps games while they last, so a restart doesn’t cut them off, with the name you choose.',
     'To prevent abuse, the server remembers in memory, for about an hour, which IP address created each game.',
-    'The font is loaded from Google Fonts, so Google receives your IP address when you open the page. Everything else is served from here.',
+    'Everything, font included, is served from here: your browser talks to no one else.',
   ],
 
   posesivos: { 'the ': 'your ' },

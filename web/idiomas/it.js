@@ -76,7 +76,7 @@ export default {
     'Il tuo browser conserva sul tuo dispositivo il tuo nome, le impostazioni e il tuo posto nella partita.',
     'Il server conserva le partite finché durano, perché un riavvio non le interrompa, con il nome che scegli.',
     'Per evitare abusi, il server ricorda in memoria, per circa un’ora, da quale indirizzo IP vengono create le partite.',
-    'Il carattere arriva da Google Fonts, quindi Google riceve il tuo indirizzo IP quando apri la pagina. Tutto il resto è servito da qui.',
+    'Tutto, carattere compreso, è servito da qui: il tuo browser non contatta nessun altro.',
   ],
 
   posesivos: { 'il ': 'il tuo ', 'la ': 'la tua ', 'l’': 'il tuo ' },

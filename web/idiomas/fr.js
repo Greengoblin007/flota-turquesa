@@ -79,7 +79,7 @@ export default {
     'Ton navigateur garde sur ton appareil ton nom, tes réglages et ta place dans la partie.',
     'Le serveur garde les parties tant qu’elles durent, pour qu’un redémarrage ne les coupe pas, avec le nom que tu choisis.',
     'Pour éviter les abus, le serveur garde en mémoire, pendant une heure environ, l’adresse IP qui a créé chaque partie.',
-    'La police vient de Google Fonts\u00a0: Google reçoit donc ton adresse IP à l’ouverture de la page. Tout le reste est servi depuis ce site.',
+    'Tout, police comprise, est servi depuis ce site\u00a0: ton navigateur ne contacte personne d’autre.',
   ],
 
   posesivos: { 'le ': 'ton ', 'la ': 'ta ' },

@@ -82,7 +82,7 @@ export default {
     'Tu navegador guarda en tu equipo tu nombre, tus ajustes y tu asiento en la partida.',
     'El servidor guarda las partidas mientras duran, para que un reinicio no las corte, con el nombre que eliges.',
     'Para evitar abusos, el servidor recuerda en memoria, durante una hora más o menos, desde qué dirección IP se crean las partidas.',
-    'La letra se carga desde Google Fonts, así que Google recibe tu dirección IP al abrir la página. Lo demás se sirve desde aquí.',
+    'Todo, letra incluida, se sirve desde aquí mismo: tu navegador no habla con nadie más.',
   ],
 
   posesivos: { 'el ': 'tu ', 'la ': 'tu ' },

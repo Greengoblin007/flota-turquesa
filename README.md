@@ -15,6 +15,8 @@ Aquí dentro usa el `ws` del proyecto de arriba. Si se mueve la carpeta a otro s
 - `web/agua.js`: el agua y los tiburones (WebGL, sin dependencias). `demo/` la enseña con controles.
 - `web/barcos.js` y `web/veleros.js`: los dibujos de la flota, moderna o de vela. Es una preferencia de
   cada jugador: reglas y servidor no cambian. `web/juego.js`: la interfaz.
+- `web/letra/`: Fredoka, servida desde aquí, con su licencia.
+- `banner/`: el banner de 234 × 60 para webs amigas; `node banner/exportar.mjs` lo vuelve a generar.
 - `web/idiomas.js` y `web/idiomas/`: español, inglés, francés, alemán, italiano y portugués. El
   servidor no manda textos, solo datos: cada jugador lee la partida en su idioma.
 - `web/costa.js`: islas con palmeras y arrecifes en los huecos que deja cada pantalla. La arena, las

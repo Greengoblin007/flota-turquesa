@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Banner de Flota Turquesa (234×60), como los de Hotel y Oro Negro: el logo, lo que es y el botón
+     JUGAR. El agua, el galeón y la palmera son los del juego. Lo exporta banner/exportar.mjs. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/web/estilo.css">
+<style>
+  html,body{background:transparent;margin:0;min-height:0}
+  #banner{position:relative;width:234px;height:60px;overflow:hidden;border-radius:6px}
+  #banner::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 0 1px #2f9aa3;pointer-events:none}
+  canvas,svg.capa{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hondo{position:absolute;inset:0;background:linear-gradient(100deg,rgba(0,150,165,.16),rgba(0,140,160,.5) 62%,rgba(0,140,160,0) 84%);mix-blend-mode:multiply}
+  .pieza{position:absolute}
+  .pieza svg{display:block;width:100%;overflow:visible}
+  .logo{position:absolute;left:9px;top:8px;margin:0;font:600 20.5px/1 Fredoka;letter-spacing:-.005em;white-space:nowrap;color:var(--tinta);-webkit-text-stroke:3.5px #fffaf0;paint-order:stroke fill;filter:drop-shadow(0 1px .5px rgba(11,70,80,.35))}
+  .lema{position:absolute;left:10px;bottom:9px;margin:0;font:600 11px/1 Fredoka;white-space:nowrap;color:var(--tinta);-webkit-text-stroke:2.5px rgba(255,250,240,.85);paint-order:stroke fill}
+  .jugar{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:4px;height:25px;padding:0 10px;border-radius:99px;font:600 12.5px/1 Fredoka;letter-spacing:.02em;color:#0b3a43;background:linear-gradient(#ffc2ad,#f58f7b 55%,#ee7a64);border:1px solid #b9483a;box-shadow:0 2px 0 #b9483a,0 4px 7px rgba(11,70,80,.45),inset 0 1px 0 rgba(255,255,255,.65)}
+  .jugar svg{width:8px;height:9px}
+</style>
+</head>
+<body>
+<div id="banner">
+  <canvas></canvas>
+  <div class="hondo"></div>
+  <div class="pieza" id="palma" style="left:196px;top:-17px;width:44px"></div>
+  <div class="pieza" id="barco" style="left:91px;top:32px;width:54px;rotate:-9deg;filter:drop-shadow(0 2px 1.5px rgba(11,70,80,.4))"></div>
+  <h1 class="logo">Flota Turquesa</h1>
+  <p class="lema">Hundir la flota</p>
+  <div class="jugar">JUGAR <svg viewBox="0 0 8 9"><path d="M0 0L8 4.5L0 9Z" fill="#0b3a43"/></svg></div>
+</div>
+<script src="/web/agua.js"></script>
+<script type="module">
+  import { dibujoBarco, elegirEpoca } from '/web/barcos.js';
+  import { palmera } from '/web/costa.js';
+  elegirEpoca('vela');
+  document.querySelector('#barco').innerHTML = dibujoBarco('submarino');
+  document.querySelector('#palma').innerHTML = `<svg viewBox="-60 -60 120 120">${palmera(2)}</svg>`;
+  crearAgua(document.querySelector('canvas'), { escala: 34, resolucion: 4, velocidad: 0, brillo: 0.6, fondo: 0.75, islas: [{ x: 226, y: -2, r: 27, semilla: 4.4 }] });
+  await document.fonts.load('600 20px Fredoka');
+  document.body.dataset.listo = '1';
+</script>
+</body>
+</html>

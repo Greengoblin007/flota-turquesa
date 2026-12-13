@@ -5,7 +5,7 @@ import { epocaActual } from './barcos.js';
 
 const TINTA = '#0b4650';
 
-function palmera(semilla) {
+export function palmera(semilla) {
   const hojas = 9, azar = (i) => { const x = Math.sin(semilla * 91.7 + i * 47.3) * 9973; return x - Math.floor(x); };
   const giro = (i) => (i * 360) / hojas + (azar(i) - 0.5) * 22;
   const hoja = 'M0 0C9 -14 32 -17 54 -2C50 1 46 1 43 -1C41 4 36 5 32 2C29 7 23 7 20 3C16 7 8 6 0 0Z';
