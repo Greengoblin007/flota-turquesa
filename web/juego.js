@@ -182,6 +182,7 @@ function pintarEpoca() {
   $('.desfile').innerHTML = [['portaaviones', 2, 10, 52], ['submarino', 60, 2, 31], ['acorazado', 50, 42, 42], ['crucero', 8, 48, 31], ['patrullera', 34, 78, 21]]
     .map(([tipo, x, y, w], i) => `<span style="--x:${x}%;--y:${y}%;--w:${w}%;--d:${-i * 1.3}s">${dibujoBarco(tipo)}</span>`).join('');
   $(`input[name=epoca][value=${epocaActual()}]`).checked = true;
+  document.documentElement.dataset.epoca = epocaActual(); // la moderna apunta con mirilla
 }
 pintarEpoca();
 $('#epocas').addEventListener('change', (e) => {

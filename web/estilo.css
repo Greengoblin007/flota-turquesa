@@ -141,6 +141,13 @@ input:is([type=radio],[type=checkbox]){width:22px;height:22px;flex:none;margin:0
 .apuntable .casilla:not([data-r]){cursor:crosshair}
 @media(hover:hover){.apuntable .casilla:not([data-r]):hover{background:rgba(255,255,255,.42)}}
 .casilla.mira{background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 3px var(--tinta);border-radius:6px}
+/* Flota moderna: el cursor es una mirilla, y al disparar se clava en la casilla (también al tocar o con el teclado) */
+[data-epoca=moderna] .apuntable .casilla:not([data-r]){cursor:url(mira.png) 24 24,crosshair;cursor:image-set(url(mira.png) 1x,url(mira@2x.png) 2x) 24 24,crosshair}
+[data-epoca=moderna] .apuntable .casilla.mira:not([data-r]){cursor:none}
+[data-epoca=moderna] .casilla.mira{box-shadow:none;background:rgba(255,255,255,.35)}
+[data-epoca=moderna] :is(.casilla.mira,.apuntable .casilla:not([data-r]):focus-visible)::before{content:"";position:absolute;z-index:2;inset:50% auto auto 50%;width:max(48px,104%);aspect-ratio:1;translate:-50% -50%;background:url(mira.svg) center/contain;pointer-events:none}
+[data-epoca=moderna] .casilla.mira::before{animation:fija .2s var(--sale)}
+@keyframes fija{from{scale:1.5;opacity:.3}}
 .dormido .tablero{opacity:.8}
 .tablero{transition:opacity .25s}
 
@@ -237,7 +244,7 @@ dialog::backdrop{background:rgba(11,70,80,.45)}
   .recuento li{width:calc(var(--n)*15px)}
 }
 @media(prefers-reduced-motion:reduce){
-  #costa .copa,.barco i,.desfile svg,.barco.emerge,.casilla.nueva::after{animation:none}
+  #costa .copa,.barco i,.desfile svg,.barco.emerge,.casilla.nueva::after,[data-epoca=moderna] .casilla.mira::before{animation:none}
   .boton,.frases button,.sonidos button,#costa svg,.webs a{transition:none}
 }
 @media(max-width:350px){#seguro .fila{grid-template-columns:minmax(0,1fr)}}
