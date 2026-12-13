@@ -1,0 +1,6 @@
+node_modules
+# Salas guardadas: llevan las llaves de los jugadores
+data
+capturas
+.claude
+.DS_Store

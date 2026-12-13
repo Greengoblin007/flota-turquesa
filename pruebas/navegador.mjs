@@ -1,5 +1,5 @@
-// Una partida entera entre dos navegadores (usa el Chrome instalado y el Playwright del
-// proyecto de arriba). node pruebas/navegador.mjs [carpeta de capturas]
+// Una partida entera entre dos navegadores (usa el Chrome instalado).
+// node pruebas/navegador.mjs [carpeta de capturas]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';

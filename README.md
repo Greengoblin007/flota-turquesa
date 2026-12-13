@@ -4,12 +4,11 @@ Hundir la flota online, en aguas del Caribe: con un amigo por enlace, con quien 
 contra la máquina. Sin registro y sin compilar nada.
 
 ```bash
+npm install
 npm start        # http://localhost:3005 (PORT y HOST lo cambian)
 npm test         # reglas, máquina, música, cielo, idiomas y servidor
-npm run test:navegador   # una partida entera entre dos Chrome (necesita @playwright/test)
+npm run test:navegador   # una partida entera entre dos Chrome (usa el Chrome instalado)
 ```
-
-Aquí dentro usa el `ws` del proyecto de arriba. Si se mueve la carpeta a otro sitio: `npm install`.
 
 - `web/reglas.js`: las reglas, comunes al servidor y al navegador.
 - `web/agua.js`: el agua y los tiburones (WebGL, sin dependencias). `demo/` la enseña con controles.
