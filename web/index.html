@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Flota Turquesa</title>
+<meta name="description" content="Hundir la flota online, en aguas del Caribe. Juega con un amigo por enlace, con quien esté conectado o contra la máquina. Gratis y sin registro.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#8fdfdb">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="agua" aria-hidden="true"></canvas>
+
+<main id="portada" hidden>
+  <header>
+    <h1>Flota Turquesa</h1>
+    <p>Hundir la flota, en aguas del Caribe</p>
+  </header>
+  <div class="desfile" aria-hidden="true"></div>
+  <form class="panel" id="entrada" autocomplete="off">
+    <p id="invitacion" class="destacado" hidden></p>
+    <label for="nombre">Tu nombre</label>
+    <input id="nombre" maxlength="16" placeholder="Marinero" spellcheck="false" enterkeyhint="done">
+    <fieldset id="epocas"><legend>Tus barcos</legend>
+      <div class="pareja">
+        <label><input type="radio" name="epoca" value="moderna" checked><span>Modernos</span></label>
+        <label><input type="radio" name="epoca" value="vela"><span>De vela</span></label>
+      </div>
+    </fieldset>
+    <div id="aceptar" hidden>
+      <button class="boton" type="button" data-ir="aceptar">Entrar en la partida</button>
+      <button class="boton claro" type="button" data-ir="otra">Jugar a otra cosa</button>
+    </div>
+    <div id="modos">
+      <button class="boton" type="button" data-ir="amigo">Jugar con un amigo</button>
+      <button class="boton" type="button" data-ir="rapida">Buscar rival</button>
+      <button class="boton" type="button" data-ir="maquina">Contra la máquina</button>
+      <p id="ahora" class="nota"></p>
+      <details>
+        <summary>Reglas de la partida</summary>
+        <fieldset><legend>Flota</legend>
+          <label><input type="radio" name="flota" value="clasica" checked><span>Clásica<small>5 barcos, de cinco a dos casillas</small></span></label>
+          <label><input type="radio" name="flota" value="cuaderno"><span>De cuaderno<small>10 barcos, cuatro de una sola casilla</small></span></label>
+        </fieldset>
+        <label class="marca"><input type="checkbox" id="repetir" checked><span>Quien acierta, repite</span></label>
+        <fieldset><legend>La máquina</legend>
+          <div class="trio">
+            <label><input type="radio" name="nivel" value="facil"><span>Fácil</span></label>
+            <label><input type="radio" name="nivel" value="normal" checked><span>Normal</span></label>
+            <label><input type="radio" name="nivel" value="dificil"><span>Difícil</span></label>
+          </div>
+        </fieldset>
+        <p class="nota">Al buscar rival se juega siempre con la flota clásica y repitiendo al acertar.</p>
+      </details>
+    </div>
+  </form>
+</main>
+
+<main id="espera" hidden>
+  <div class="panel centro">
+    <h2 id="espera-titulo"></h2>
+    <p id="espera-texto"></p>
+    <div id="espera-enlace">
+      <p class="codigo" id="codigo"></p>
+      <button class="boton" type="button" id="copiar">Copiar enlace</button>
+    </div>
+    <button class="boton claro" type="button" id="mientras" hidden>Jugar contra la máquina</button>
+    <button class="boton claro" type="button" data-salir>Cancelar</button>
+  </div>
+</main>
+
+<main id="colocar" hidden>
+  <section class="mar" id="mar-colocar"></section>
+  <section class="panel">
+    <h2>Coloca tu flota</h2>
+    <p id="colocar-texto" role="status"></p>
+    <div class="reloj" hidden><i></i><span></span></div>
+    <button class="boton" type="button" id="lista">Listo</button>
+    <button class="boton claro" type="button" id="azar">Otra al azar</button>
+    <button class="boton claro" type="button" data-salir>Salir</button>
+  </section>
+</main>
+
+<main id="combate" hidden>
+  <header class="panel marcador">
+    <div class="turno">
+      <h2 id="turno"></h2>
+      <p id="parte" role="status"></p>
+    </div>
+    <div class="reloj" hidden><i></i><span></span></div>
+    <div id="final" hidden>
+      <button class="boton" type="button" id="revancha">Revancha</button>
+      <button class="boton claro" type="button" data-salir>Salir</button>
+    </div>
+  </header>
+  <section class="mar" id="mar-rival"><h3></h3></section>
+  <aside>
+    <section class="mar" id="mar-mio"><h3></h3></section>
+    <div class="panel mandos">
+      <div class="frases" id="frases" role="group" aria-label="Frases"></div>
+      <div class="fila">
+        <button class="boton claro" type="button" id="sonido"></button>
+        <button class="boton claro" type="button" id="abandonar">Abandonar</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<dialog id="seguro" class="panel">
+  <h2>¿Abandonar la partida?</h2>
+  <p id="seguro-texto">Contará como derrota.</p>
+  <form method="dialog" class="fila">
+    <button class="boton" value="no">Seguir jugando</button>
+    <button class="boton peligro" value="si">Abandonar</button>
+  </form>
+</dialog>
+<div id="aviso" role="alert" hidden></div>
+
+<script src="agua.js"></script>
+<script type="module" src="juego.js"></script>
+</body>
+</html>

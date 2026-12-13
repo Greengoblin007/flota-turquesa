@@ -1,0 +1,14 @@
+{
+  "name": "flota-turquesa",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "node servidor/servidor.js",
+    "test": "node --test --test-force-exit --test-timeout=60000 pruebas/*.js",
+    "test:navegador": "node pruebas/navegador.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  }
+}

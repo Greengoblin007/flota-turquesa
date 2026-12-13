@@ -1,0 +1,58 @@
+// Efectos sintetizados: nada que descargar.
+let ctx = null, ruido = null;
+let mudo = false;
+try { mudo = localStorage.getItem('flota-mudo') === '1'; } catch {}
+
+export const estaMudo = () => mudo;
+export function silenciar(v) {
+  mudo = v;
+  try { localStorage.setItem('flota-mudo', v ? '1' : '0'); } catch {}
+}
+
+// El navegador solo deja sonar después de que la persona toque algo
+addEventListener('pointerdown', preparar);
+addEventListener('keydown', preparar);
+function preparar() {
+  if (!ctx) {
+    try { ctx = new AudioContext(); } catch { return; }
+    ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = ruido.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+}
+
+function soplo({ tipo = 'lowpass', de, a, dura, vol, espera = 0 }) {
+  const t = ctx.currentTime + espera, f = ctx.createBiquadFilter(), g = ctx.createGain(), s = ctx.createBufferSource();
+  s.buffer = ruido; s.loop = true; f.type = tipo;
+  f.frequency.setValueAtTime(de, t); f.frequency.exponentialRampToValueAtTime(a, t + dura);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
+  s.connect(f).connect(g).connect(ctx.destination);
+  s.start(t); s.stop(t + dura);
+}
+function nota({ de, a = de, dura, vol, espera = 0, onda = 'sine' }) {
+  const t = ctx.currentTime + espera, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = onda; o.frequency.setValueAtTime(de, t); o.frequency.exponentialRampToValueAtTime(a, t + dura);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
+  o.connect(g).connect(ctx.destination);
+  o.start(t); o.stop(t + dura);
+}
+
+const EFECTOS = {
+  disparo() { soplo({ de: 900, a: 200, dura: 0.16, vol: 0.12 }); },
+  agua() { soplo({ tipo: 'bandpass', de: 1800, a: 380, dura: 0.55, vol: 0.3 }); nota({ de: 420, a: 130, dura: 0.22, vol: 0.1 }); },
+  tocado() { soplo({ de: 1500, a: 90, dura: 0.5, vol: 0.5 }); nota({ de: 150, a: 45, dura: 0.4, vol: 0.4 }); },
+  hundido() {
+    EFECTOS.tocado();
+    soplo({ de: 700, a: 60, dura: 1.1, vol: 0.4, espera: 0.16 });
+    for (let i = 0; i < 6; i++) nota({ de: 260 + i * 45, a: 420 + i * 60, dura: 0.09, vol: 0.07, espera: 0.5 + i * 0.11 });
+  },
+  turno() { nota({ de: 660, dura: 0.14, vol: 0.07 }); nota({ de: 880, dura: 0.2, vol: 0.07, espera: 0.1 }); },
+  frase() { nota({ de: 520, a: 700, dura: 0.1, vol: 0.06 }); },
+  gana() { [523, 659, 784, 1047].forEach((f, i) => nota({ de: f, dura: 0.35, vol: 0.09, espera: i * 0.13, onda: 'triangle' })); },
+  pierde() { [440, 392, 330, 262].forEach((f, i) => nota({ de: f, dura: 0.4, vol: 0.07, espera: i * 0.17, onda: 'triangle' })); },
+};
+
+export function sonar(nombre) {
+  if (!mudo && ctx?.state === 'running') EFECTOS[nombre]();
+}

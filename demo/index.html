@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Agua caribeña</title>
+<meta name="claude:search" content="Textura animada de agua caribeña turquesa en tonos pastel, hecha con WebGL para un juego de hundir la flota (battleship). Se ve bajo un tablero de 10 por 10 con barcos; al disparar a una casilla, el agua salpica. Tiene controles de velocidad, oleaje, brillo, fondo y escala, tres paletas y el código para copiar.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--tinta:#0b4650;--arena:#fdf6e6;--coral:#f0806c;--coral-hondo:#b23a2a;--linea:rgba(255,255,255,.72)}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;position:relative;background:#8fdfdb;color:var(--tinta);font:16px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip}
+#agua{position:absolute;inset:0;width:100%;height:100%;display:block}
+main{position:relative;max-width:1080px;margin:auto;padding:clamp(16px,3vw,36px) 16px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:clamp(16px,3vw,40px);align-items:center;min-height:100vh}
+
+.mar{width:100%;max-width:min(100%,calc(100vh - 130px));min-width:min(100%,300px);justify-self:center}
+.rejilla{display:grid;grid-template-columns:1.5em minmax(0,1fr);grid-template-rows:1.7em auto;font-weight:600}
+.rotulo{display:grid;text-align:center;align-items:center}
+.rotulo.col{grid-column:2;grid-template-columns:repeat(10,minmax(0,1fr))}
+.rotulo.fil{grid-template-rows:repeat(10,minmax(0,1fr));text-align:left}
+#tablero{position:relative;aspect-ratio:1;border:2px solid #fff;border-radius:10px;overflow:hidden;
+  background:linear-gradient(90deg,var(--linea) 1px,transparent 1px) -1px 0/10% 100%,linear-gradient(var(--linea) 1px,transparent 1px) 0 -1px/100% 10%}
+#casillas{position:absolute;inset:0;display:grid;grid-template:repeat(10,minmax(0,1fr))/repeat(10,minmax(0,1fr))}
+#casillas button{appearance:none;border:0;padding:0;background:none;cursor:crosshair;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+#casillas button:focus-visible{outline:3px solid var(--tinta);outline-offset:-3px;border-radius:6px}
+@media(hover:hover){#casillas button:not([data-r]):hover{background:rgba(255,255,255,.38)}}
+#casillas button[data-r]{cursor:default}
+#casillas button[data-r]::after{content:"";border-radius:50%}
+#casillas button[data-r=agua]::after{width:30%;height:30%;background:#fff;box-shadow:0 0 0 2px rgba(11,70,80,.28)}
+#casillas button[data-r=tocado]::after{width:46%;height:46%;background:radial-gradient(circle,#fff3c9 22%,#ffc46b 26% 46%,var(--coral) 50%);box-shadow:0 0 0 2px #fff}
+
+.barco{position:absolute;pointer-events:none;transition:opacity .25s}
+.barco svg{display:block;position:absolute;left:50%;top:50%;width:var(--largo);height:var(--ancho);overflow:visible;transform:translate(-50%,-50%) rotate(var(--giro))}
+.barco i{position:absolute;inset:0;animation:mecer 5s ease-in-out infinite alternate;animation-delay:var(--desfase)}
+@keyframes mecer{from{transform:translate(-1.5px,-1px) rotate(-.7deg)}to{transform:translate(1.5px,1.5px) rotate(.7deg)}}
+.barco.oculto{opacity:0}
+.barco.hundido{opacity:.45}
+
+.panel{background:var(--arena);border-radius:18px;padding:20px}
+h1{font-size:32px;line-height:1.05;font-weight:600;margin:0 0 6px}
+p{margin:0}
+#estado{min-height:2.9em}
+label{display:block;font-weight:500}
+.campo{margin-top:10px}
+.campo span{display:flex;justify-content:space-between}
+input[type=range]{appearance:none;width:100%;height:30px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#a5dedb}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#a5dedb}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--tinta);border:3px solid var(--arena)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--tinta);border:3px solid var(--arena)}
+:is(input,.panel button):focus-visible{outline:3px solid var(--coral-hondo);outline-offset:2px;border-radius:10px}
+.paletas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0 4px;padding:0;border:0}
+.paletas button{height:52px;border-radius:12px;border:2px solid transparent;color:var(--tinta);font:500 15px Fredoka,system-ui,sans-serif;cursor:pointer}
+.paletas button[aria-pressed=true]{border-color:var(--tinta)}
+.marca{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px;cursor:pointer}
+.marca input{width:22px;height:22px;accent-color:var(--tinta);margin:0}
+.botones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.botones button{min-height:44px;border-radius:12px;border:2px solid var(--tinta);background:none;color:var(--tinta);font:500 16px Fredoka,system-ui,sans-serif;cursor:pointer}
+.botones button:first-child{background:var(--tinta);color:#fff}
+.botones button:active{transform:scale(.97)}
+
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);min-height:0}.mar{max-width:560px}.panel{width:100%;max-width:560px;justify-self:center}}
+@media(prefers-reduced-motion:reduce){.barco i{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="agua" aria-hidden="true"></canvas>
+<main>
+  <section class="mar" aria-label="Tablero">
+    <div class="rejilla">
+      <div class="rotulo col" aria-hidden="true"></div>
+      <div class="rotulo fil" aria-hidden="true"></div>
+      <div id="tablero"><div id="barcos"></div><div id="casillas"></div></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h1>Agua caribeña</h1>
+    <p id="estado" role="status">Dispara a una casilla y mira cómo salpica.</p>
+    <div class="paletas" role="group" aria-label="Paleta"></div>
+    <div id="campos"></div>
+    <label class="marca"><input type="checkbox" id="ver" checked>Mostrar los barcos</label>
+    <div class="botones"><button id="copiar" type="button">Copiar código</button><button id="nueva" type="button">Otra flota</button></div>
+  </section>
+</main>
+<script src="../web/agua.js"></script>
+<script>
+{
+  const $ = (s) => document.querySelector(s);
+  const lienzo = $('#agua'), casillas = $('#casillas'), estado = $('#estado');
+  const agua = crearAgua(lienzo, { tiburones: 2 });
+
+  // ---------- Barcos vistos desde arriba, con la proa a la derecha ----------
+  const TONOS = ['#f7b9a4', '#f9d58f', '#cdbdea', '#f3a9b5', '#fbe3b4'];
+  function dibujoBarco(n, tono) {
+    const L = n * 100, f = L - 12, torres = [];
+    for (let i = 0; i < n - 1; i++) {
+      const cx = 62 + i * ((L - 150) / Math.max(1, n - 2));
+      torres.push(i === Math.floor((n - 1) / 2)
+        ? `<rect x="${cx - 25}" y="30" width="54" height="46" rx="9" fill="#0b4650" opacity=".18"/><rect x="${cx - 28}" y="26" width="54" height="46" rx="9" fill="#fff"/><rect x="${cx + 8}" y="32" width="11" height="34" rx="4" fill="#7fb9c4"/>`
+        : `<rect x="${cx}" y="45" width="36" height="9" rx="4" fill="#57808a"/><circle cx="${cx}" cy="50" r="14" fill="#86a9b0"/><circle cx="${cx - 3}" cy="46" r="7" fill="#b4ccd0"/>`);
+    }
+    const casco = (m) => `M${12 + m} ${30 + m}Q${12 + m} ${16 + m} ${30 + m} ${16 + m}H${f - 62}Q${f - 18 - m} ${20 + m} ${f - m} 50Q${f - 18 - m} ${80 - m} ${f - 62} ${84 - m}H${30 + m}Q${12 + m} ${84 - m} ${12 + m} ${70 - m}Z`;
+    return `<svg viewBox="0 0 ${L} 100" aria-hidden="true"><path d="${casco(0)}" transform="translate(7 10)" fill="#0b4650" opacity=".2"/><path d="${casco(-4)}" fill="#fff" opacity=".7"/><path d="${casco(0)}" fill="#fffaf0"/><path d="${casco(8)}" fill="${tono}"/>${torres.join('')}</svg>`;
+  }
+
+  // ---------- Partida mínima, para ver el agua en uso ----------
+  const letra = (f) => 'ABCDEFGHIJ'[f];
+  let flota, disparos;
+
+  function repartir() {
+    const ocupadas = new Set();
+    return [5, 4, 3, 3, 2].map((n, id) => {
+      for (;;) {
+        const v = Math.random() < 0.5;
+        const c = Math.floor(Math.random() * (v ? 10 : 11 - n)), f = Math.floor(Math.random() * (v ? 11 - n : 10));
+        const celdas = Array.from({ length: n }, (_, i) => (v ? (f + i) * 10 + c : f * 10 + c + i));
+        // Sin barcos pegados: se comprueba también el contorno
+        const libre = celdas.every((k) => [-1, 0, 1].every((df) => [-1, 0, 1].every((dc) => {
+          const x = (k % 10) + dc;
+          return x < 0 || x > 9 || !ocupadas.has((Math.floor(k / 10) + df) * 10 + x);
+        })));
+        if (!libre) continue;
+        celdas.forEach((k) => ocupadas.add(k));
+        return { id, n, c, f, v, celdas, tocados: 0 };
+      }
+    });
+  }
+
+  function nueva() {
+    flota = repartir();
+    disparos = 0;
+    $('#barcos').innerHTML = flota.map((b) => {
+      const an = b.v ? 1 : b.n, al = b.v ? b.n : 1;
+      return `<div class="barco" style="left:${b.c * 10}%;top:${b.f * 10}%;width:${an * 10}%;height:${al * 10}%;--largo:${b.v ? b.n * 100 : 100}%;--ancho:${b.v ? 100 / b.n : 100}%;--giro:${b.v ? -90 : 0}deg;--desfase:${-b.id * 1.7}s"><i>${dibujoBarco(b.n, TONOS[b.id])}</i></div>`;
+    }).join('');
+    for (const b of casillas.children) { delete b.dataset.r; b.setAttribute('aria-label', b.dataset.nombre); }
+    estado.textContent = 'Dispara a una casilla y mira cómo salpica.';
+    verBarcos();
+  }
+
+  function verBarcos() {
+    flota.forEach((b, i) => {
+      const hundido = b.tocados === b.n, el = $('#barcos').children[i];
+      el.classList.toggle('hundido', hundido);
+      el.classList.toggle('oculto', !hundido && !$('#ver').checked);
+    });
+  }
+
+  function disparar(boton) {
+    if (boton.dataset.r) return;
+    const k = +boton.dataset.k, barco = flota.find((b) => b.celdas.includes(k));
+    const r = boton.getBoundingClientRect(), o = lienzo.getBoundingClientRect();
+    agua.salpicar(r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top, barco ? 0.7 : 1);
+    disparos++;
+    boton.dataset.r = barco ? 'tocado' : 'agua';
+    let texto = 'agua.';
+    if (barco) {
+      barco.tocados++;
+      texto = barco.tocados === barco.n ? `hundido, de ${barco.n} casillas.` : 'tocado.';
+      verBarcos();
+    }
+    boton.setAttribute('aria-label', `${boton.dataset.nombre}, ${barco ? 'tocado' : 'agua'}`);
+    const quedan = flota.filter((b) => b.tocados < b.n).length;
+    estado.textContent = quedan
+      ? `${boton.dataset.nombre}: ${texto} ${quedan === 1 ? 'Queda 1 barco' : `Quedan ${quedan} barcos`}.`
+      : `Flota hundida en ${disparos} disparos.`;
+  }
+
+  $('.rotulo.col').innerHTML = Array.from({ length: 10 }, (_, i) => `<span>${i + 1}</span>`).join('');
+  $('.rotulo.fil').innerHTML = Array.from({ length: 10 }, (_, i) => `<span>${letra(i)}</span>`).join('');
+  casillas.innerHTML = Array.from({ length: 100 }, (_, k) =>
+    `<button type="button" data-k="${k}" data-nombre="${letra(Math.floor(k / 10))}${(k % 10) + 1}" tabindex="${k ? -1 : 0}"></button>`).join('');
+  casillas.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) disparar(b); });
+  casillas.addEventListener('focusin', (e) => {
+    casillas.querySelector('[tabindex="0"]').tabIndex = -1;
+    e.target.tabIndex = 0;
+  });
+  casillas.addEventListener('keydown', (e) => {
+    const paso = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!paso) return;
+    e.preventDefault();
+    const k = +e.target.dataset.k, x = (k % 10) + paso[0], y = Math.floor(k / 10) + paso[1];
+    if (x >= 0 && x < 10 && y >= 0 && y < 10) casillas.children[y * 10 + x].focus();
+  });
+
+  // ---------- Controles del agua ----------
+  const CAMPOS = [
+    ['velocidad', 'Velocidad', 0, 2.5, 0.05], ['oleaje', 'Oleaje', 0, 1, 0.05], ['brillo', 'Brillo', 0, 1, 0.05],
+    ['fondo', 'Contraste del fondo', 0, 1, 0.05], ['tiburones', 'Tiburones', 0, 4, 1], ['escala', 'Escala', 60, 240, 5],
+  ];
+  const cifra = (v) => String(v).replace('.', ',');
+  $('#campos').innerHTML = CAMPOS.map(([id, nombre, min, max, paso]) =>
+    `<label class="campo"><span>${nombre}<output id="v-${id}">${cifra(agua.opciones[id])}</output></span><input type="range" id="${id}" min="${min}" max="${max}" step="${paso}" value="${agua.opciones[id]}"></label>`).join('');
+  $('#campos').addEventListener('input', (e) => {
+    agua.ajustar({ [e.target.id]: +e.target.value });
+    $('#v-' + e.target.id).textContent = cifra(+e.target.value);
+  });
+
+  $('.paletas').innerHTML = Object.entries(crearAgua.paletas).map(([id, c]) =>
+    `<button type="button" data-p="${id}" aria-pressed="${id === agua.opciones.paleta}" style="background:linear-gradient(135deg,${c})">${id[0].toUpperCase() + id.slice(1)}</button>`).join('');
+  $('.paletas').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    agua.ajustar({ paleta: b.dataset.p });
+    for (const x of $('.paletas').children) x.setAttribute('aria-pressed', x === b);
+  });
+
+  $('#ver').addEventListener('change', verBarcos);
+  $('#nueva').addEventListener('click', nueva);
+  $('#copiar').addEventListener('click', async () => {
+    const { paleta, velocidad, oleaje, brillo, fondo, tiburones, escala } = agua.opciones;
+    const codigo = `const agua = crearAgua(document.querySelector('canvas'), ${JSON.stringify({ paleta, velocidad, oleaje, brillo, fondo, tiburones, escala }, null, 2)});`;
+    try { await navigator.clipboard.writeText(codigo); $('#copiar').textContent = 'Copiado'; }
+    catch { $('#copiar').textContent = 'No se pudo'; }
+    setTimeout(() => { $('#copiar').textContent = 'Copiar código'; }, 1600);
+  });
+
+  nueva();
+  globalThis.agua = agua;
+}
+</script>
+</body>
+</html>
