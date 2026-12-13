@@ -44,6 +44,11 @@ export function barcoEn(epoca, tipo) {
   return { barco: con, tuyo: tabla.posesivos[articulo] + solo, etiqueta: solo[0].toUpperCase() + solo.slice(1) };
 }
 
+/** «Avión», «Loro»… según la flota de cada jugador. */
+export const armaEn = (epoca, arma) => TABLAS[actual].armas[epoca][arma];
+/** «el crucero y la lancha». */
+export const enLista = (v) => new Intl.ListFormat(actual, { type: 'conjunction' }).format(v);
+
 /** Traduce lo que está escrito en la página: data-t (texto) y data-t-atributo. */
 export function traducirPagina() {
   document.documentElement.lang = actual;

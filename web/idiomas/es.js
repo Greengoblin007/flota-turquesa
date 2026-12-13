@@ -14,7 +14,7 @@ export default {
   clasica: 'Clásica', clasicaNota: '5 barcos, de cinco a dos casillas',
   cuaderno: 'De cuaderno', cuadernoNota: '10 barcos, cuatro de una sola casilla',
   repetir: 'Quien acierta, repite', laMaquina: 'La máquina', facil: 'Fácil', normal: 'Normal', dificil: 'Difícil',
-  rapidaNota: 'Al buscar rival se juega siempre con la flota clásica y repitiendo al acertar.',
+  rapidaNota: 'Al buscar rival se juega siempre con la flota clásica y repitiendo al acertar. Sin armas especiales.',
   sonido: 'Sonido', musica: 'Música', efectos: 'Efectos',
 
   // Espera
@@ -54,6 +54,29 @@ export default {
   errorLleno: 'Ahora mismo no caben más partidas. Prueba en un rato.', errorMuchas: 'Has creado muchas partidas seguidas. Prueba en un rato.',
   errorFlota: 'Esa colocación no vale.', errorServidor: 'Algo ha fallado. Prueba otra vez.',
 
+  // Armas especiales
+  armasEspeciales: 'Armas especiales',
+  armasNota: 'Tres ventajas de un solo uso por partida',
+  armasPierdes: 'Si te hunden el barco, pierdes su arma.',
+  notaAvion: 'Descubre una zona de 3\u00a0×\u00a03, sin dañarla.',
+  notaTorpedo: 'Recorre una fila y da en el primer barco que encuentra.',
+  notaAndanada: 'Cinco disparos en cruz.',
+  apuntaAvion: 'elige el centro de la zona.',
+  apuntaTorpedo: 'elige una fila. Entra por el lado más cercano.',
+  apuntaAndanada: 'elige el centro de la cruz.',
+  apuntaCon: '{arma}: {como}',
+  armaUsada: 'ya usada',
+  armaPerdida: 'perdida con su barco',
+  casillaVisto: 'barco a la vista',
+  ves: ({ sitio, n }) => `${sitio}: ${n === 1 ? 'barco a la vista en 1 casilla.' : `barco a la vista en ${n} casillas.`}`,
+  noVes: '{sitio}: nada a la vista.',
+  teVe: ({ sitio, n }) => `${sitio}: ${n === 1 ? 'te ha visto 1 casilla con barco.' : `te ha visto ${n} casillas con barco.`}`,
+  noTeVe: '{sitio}: no te ha visto ningún barco.',
+  armas: {
+    moderna: { avion: 'Avión', torpedo: 'Torpedo', andanada: 'Salva' },
+    vela: { avion: 'Loro', torpedo: 'Brulote', andanada: 'Andanada' },
+  },
+
   // Pie de página
   pie: 'Flota Turquesa: hundir la flota para jugar en el navegador. Proyecto personal sin ánimo de lucro.',
   comoSeJuega: 'Cómo se juega',
@@ -71,6 +94,7 @@ export default {
     'Quien acierta, repite (se puede quitar al crear la partida).',
     'Gana quien hunde antes toda la flota contraria.',
     'Contra otra persona hay 40 segundos por turno. Tras tres turnos seguidos sin disparar se pierde la partida.',
+    'Con armas especiales, cada jugador tiene tres ventajas de un solo uso, que gastan su disparo: descubrir una zona de 3\u00a0×\u00a03, lanzar un torpedo por una fila y disparar cinco veces en cruz. Cada una va en un barco: si se hunde, se pierde.',
   ],
   creditosLista: [
     ['El juego', 'Dibujos, agua animada y programa propios. Proyecto personal sin ánimo de lucro.'],

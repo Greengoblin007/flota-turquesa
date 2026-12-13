@@ -16,7 +16,7 @@ export default {
   clasica: 'Classique', clasicaNota: '5 bateaux, de cinq à deux cases',
   cuaderno: 'Papier quadrillé', cuadernoNota: '10 bateaux, dont quatre d’une seule case',
   repetir: 'Qui touche rejoue', laMaquina: 'L’ordinateur', facil: 'Facile', normal: 'Normal', dificil: 'Difficile',
-  rapidaNota: 'Avec un adversaire en ligne, on joue toujours avec la flotte classique et qui touche rejoue.',
+  rapidaNota: 'Avec un adversaire en ligne, on joue toujours avec la flotte classique et qui touche rejoue. Sans armes spéciales.',
   sonido: 'Son', musica: 'Musique', efectos: 'Effets',
 
   buscando: 'Recherche d’un adversaire…', buscandoNota: 'La partie commence dès que quelqu’un arrive.',
@@ -51,6 +51,29 @@ export default {
   errorLleno: 'Il n’y a plus de place pour l’instant. Réessaie dans un moment.', errorMuchas: 'Tu as créé beaucoup de parties d’affilée. Réessaie dans un moment.',
   errorFlota: 'Ce placement n’est pas valable.', errorServidor: 'Quelque chose s’est mal passé. Réessaie.',
 
+  // Armas especiales
+  armasEspeciales: 'Armes spéciales',
+  armasNota: 'Trois atouts à usage unique par partie',
+  armasPierdes: 'Si le bateau coule, son arme est perdue.',
+  notaAvion: 'Découvre une zone de 3\u00a0×\u00a03, sans l’abîmer.',
+  notaTorpedo: 'Parcourt une ligne et touche le premier bateau rencontré.',
+  notaAndanada: 'Cinq tirs en croix.',
+  apuntaAvion: 'choisis le centre de la zone.',
+  apuntaTorpedo: 'choisis une ligne. Entrée par le côté le plus proche.',
+  apuntaAndanada: 'choisis le centre de la croix.',
+  apuntaCon: '{arma}\u00a0: {como}',
+  armaUsada: 'déjà utilisée',
+  armaPerdida: 'perdue avec son bateau',
+  casillaVisto: 'bateau en vue',
+  ves: ({ sitio, n }) => `${sitio}\u00a0: ${n === 1 ? 'bateau en vue sur 1 case.' : `bateau en vue sur ${n} cases.`}`,
+  noVes: '{sitio}\u00a0: rien en vue.',
+  teVe: ({ sitio, n }) => `${sitio}\u00a0: ${n === 1 ? '1 case de ta flotte repérée.' : `${n} cases de ta flotte repérées.`}`,
+  noTeVe: '{sitio}\u00a0: aucun de tes bateaux repéré.',
+  armas: {
+    moderna: { avion: 'Avion', torpedo: 'Torpille', andanada: 'Salve' },
+    vela: { avion: 'Perroquet', torpedo: 'Brûlot', andanada: 'Bordée' },
+  },
+
   // Pie de página
   pie: 'Flota Turquesa\u00a0: la bataille navale à jouer dans le navigateur. Projet personnel à but non lucratif.',
   comoSeJuega: 'Comment jouer',
@@ -68,6 +91,7 @@ export default {
     'Qui touche rejoue (on peut désactiver cette règle en créant la partie).',
     'La première personne qui coule toute la flotte adverse gagne.',
     'Contre une autre personne, on a 40 secondes par tour. Trois tours de suite sans tirer, et la partie est perdue.',
+    'Avec les armes spéciales, chacun a trois atouts à usage unique, qui remplacent un tir\u00a0: découvrir une zone de 3\u00a0×\u00a03, lancer une torpille sur une ligne ou tirer cinq coups en croix. Chaque arme est portée par un bateau\u00a0: s’il coule, elle est perdue.',
   ],
   creditosLista: [
     ['Le jeu', 'Dessins, eau animée et programme originaux. Projet personnel à but non lucratif.'],

@@ -126,6 +126,7 @@ try {
   await foto(a, '13-reglas');
   await a.locator('input[value=vela]').check();
   await a.click('input[value=cuaderno]');
+  await a.check('#con-armas');
   await a.click('[data-ir=maquina]');
   await a.waitForSelector('#colocar:not([hidden])');
   assert.equal(await a.locator('#mar-colocar .barco').count(), 10);
@@ -133,6 +134,20 @@ try {
   await foto(a, '14-cuaderno');
   await a.click('#lista');
   await a.waitForSelector('#combate:not([hidden])');
+  // Una de cada arma; la segunda vez que se toca, se suelta
+  await a.waitForSelector('.apuntable', { timeout: 20_000 });
+  for (const arma of ['avion', 'torpedo', 'andanada']) {
+    const boton = a.locator(`#armas [data-arma=${arma}]`);
+    await a.waitForFunction((x) => document.querySelector('.apuntable') || document.querySelector(`#armas [data-arma=${x}]`).className === 'perdida', arma, { timeout: 60_000 });
+    if ((await boton.getAttribute('class')) !== 'lista') continue;
+    await boton.click(); await boton.click();
+    assert.equal(await a.locator('.armada').count(), 0);
+    await boton.click();
+    await a.locator('#mar-rival .casilla').nth({ avion: 22, torpedo: 58, andanada: 75 }[arma]).click();
+    await a.waitForFunction((x) => document.querySelector(`#armas [data-arma=${x}]`).className === 'usada', arma);
+    await foto(a, `16-${arma}`);
+  }
+  assert.equal(await a.locator('.zona, .rumbo, .volador, .mira').count(), 0);
   for (let i = 0; i < 400 && !(await a.locator('#final').isVisible()); i++) {
     if ((await a.textContent('#turno')) === 'Tu turno') await a.locator('#mar-rival .casilla:not([data-r])').first().click({ timeout: 2000 }).catch(() => {});
     await a.waitForTimeout(150);

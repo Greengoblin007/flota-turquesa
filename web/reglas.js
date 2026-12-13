@@ -82,19 +82,70 @@ export function flotaAlAzar(tipos, azar = Math.random) {
   }
 }
 
-// Un tablero es { barcos, tiros }. En tiros, por casilla: 'agua', 'tocado' o 'libre' (no se ha
-// disparado, pero ahí no puede haber nada: rodea a un barco hundido).
+// Un tablero es { barcos, tiros }. En tiros, por casilla: 'agua', 'tocado', 'libre' (no se ha
+// disparado, pero se sabe que ahí no hay nada) o 'visto' (hay barco, aún sin tocar).
 export const nuevoTablero = (barcos) => ({ barcos, tiros: {} });
+const esCasilla = (k) => Number.isInteger(k) && k >= 0 && k < LADO * LADO;
+/** ¿Se puede disparar ahí todavía? */
+export const abierta = (t, k) => !t.tiros[k] || t.tiros[k] === 'visto';
 export const hundido = (t, b) => celdasDe(b).every((k) => t.tiros[k] === 'tocado');
 export const todosHundidos = (t) => t.barcos.every((b) => hundido(t, b));
 
 /** Dispara a una casilla y lo anota. Devuelve { r, barco } o null si no se puede. */
 export function disparar(t, k) {
-  if (!Number.isInteger(k) || k < 0 || k >= LADO * LADO || t.tiros[k]) return null;
+  if (!esCasilla(k) || !abierta(t, k)) return null;
   const barco = t.barcos.find((b) => celdasDe(b).includes(k));
   if (!barco) { t.tiros[k] = 'agua'; return { r: 'agua' }; }
   t.tiros[k] = 'tocado';
   if (!hundido(t, barco)) return { r: 'tocado' };
   for (const c of celdasDe(barco)) for (const j of vecinas(c)) t.tiros[j] ??= 'libre';
   return { r: 'hundido', barco };
+}
+
+// --- Armas especiales (opcionales) ---
+// Una de cada por partida, y solo mientras siga a flote el barco que la lleva. Cuentan como el disparo
+// del turno. Entre los barcos que pueden llevarla, va en el primero que haya en la flota.
+export const ARMAS = { avion: ['portaaviones', 'crucero'], torpedo: ['submarino'], andanada: ['acorazado'] };
+export const portador = (arma, tipos) => ARMAS[arma].find((tipo) => tipos.includes(tipo));
+
+/** 'lista', 'usada' o 'perdida' (se ha hundido el barco que la llevaba). */
+export function estadoArma(t, arma, usadas) {
+  if (usadas.includes(arma)) return 'usada';
+  const tipo = portador(arma, t.barcos.map((b) => b.tipo)), barco = t.barcos.find((b) => b.tipo === tipo);
+  return barco && !hundido(t, barco) ? 'lista' : 'perdida';
+}
+
+/** Las casillas a las que afecta si se apunta a k. Las del torpedo van en orden: entra por el lado más cercano. */
+export function zonaDe(arma, k) {
+  const f = Math.floor(k / LADO), c = k % LADO;
+  if (arma === 'avion') return [k, ...vecinas(k)].sort((a, b) => a - b);
+  if (arma === 'andanada') return [k, ...vecinas(k).filter((j) => j % LADO === c || Math.floor(j / LADO) === f)];
+  const fila = Array.from({ length: LADO }, (_, i) => f * LADO + i);
+  return c < LADO / 2 ? fila : fila.reverse();
+}
+
+/**
+ * Usa un arma y lo anota. Devuelve { k, r, celdas: [{ k, r }], hundidos, desde }, o null si no vale o no serviría de
+ * nada. r resume lo ocurrido: 'hundido', 'tocado' o 'agua'; con el avión, 'visto' o 'nada'.
+ */
+export function usarArma(t, arma, k) {
+  if (!Object.hasOwn(ARMAS, arma) || !esCasilla(k)) return null;
+  const celdas = [], hundidos = [], hay = (j) => t.barcos.some((b) => celdasDe(b).includes(j));
+  const tira = (j) => {
+    const res = disparar(t, j);
+    if (!res) return;
+    celdas.push({ k: j, r: res.r });
+    if (res.barco) hundidos.push(res.barco);
+  };
+  for (const j of zonaDe(arma, k)) {
+    if (arma === 'andanada') { tira(j); continue; }
+    if (arma === 'torpedo' && abierta(t, j) && hay(j)) { tira(j); break; }
+    if (t.tiros[j]) continue;
+    t.tiros[j] = hay(j) ? 'visto' : 'libre';
+    celdas.push({ k: j, r: t.tiros[j] });
+  }
+  if (!celdas.length) return null;
+  const r = ['hundido', 'tocado', 'visto'].find((x) => celdas.some((c) => c.r === x)) ?? (arma === 'avion' ? 'nada' : 'agua');
+  // k: dónde ha dado el torpedo; si no, donde se apuntó
+  return { k: arma === 'torpedo' && r !== 'agua' ? celdas.at(-1).k : k, r, celdas, hundidos, desde: zonaDe(arma, k)[0] };
 }

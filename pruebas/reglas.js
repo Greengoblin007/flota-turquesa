@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLOTAS, celdasDe, conflictos, disparar, flotaAlAzar, nuevoTablero, revisarFlota, todosHundidos, vecinas } from '../web/reglas.js';
-import { NIVELES, elegir } from '../servidor/maquina.js';
+import { ARMAS, FLOTAS, celdasDe, conflictos, disparar, estadoArma, flotaAlAzar, hundido, nuevoTablero, portador, revisarFlota, todosHundidos, usarArma, vecinas, zonaDe } from '../web/reglas.js';
+import { NIVELES, elegir, elegirJugada } from '../servidor/maquina.js';
 
 test('las flotas al azar siempre son válidas', () => {
   for (const tipos of Object.values(FLOTAS))
@@ -66,4 +66,67 @@ test('la máquina acaba siempre y cada nivel juega mejor que el anterior', () =>
     console.log('disparos de media por nivel:', medias.map((m) => m.toFixed(1)).join(' / '));
     assert.ok(medias[0] > medias[1] && medias[1] > medias[2]);
   }
+});
+
+const con = (...barcos) => nuevoTablero(barcos);
+const ks = (res) => res.celdas.map((c) => c.k);
+
+test('el avión descubre 3 × 3 sin dañar, y lo visto se puede disparar', () => {
+  const t = con({ tipo: 'patrullera', n: 2, f: 1, c: 1, v: false });
+  const res = usarArma(t, 'avion', 0); // en la esquina solo hay cuatro
+  assert.deepEqual([res.r, ks(res), t.tiros], ['visto', [0, 1, 10, 11], { 0: 'libre', 1: 'libre', 10: 'libre', 11: 'visto' }]);
+  assert.equal(hundido(t, t.barcos[0]), false);
+  assert.equal(usarArma(t, 'avion', 0), null); // ya no descubre nada: no se gasta
+  assert.equal(disparar(t, 11).r, 'tocado');
+  assert.equal(disparar(t, 12).r, 'hundido');
+});
+
+test('el torpedo entra por el lado más cercano y se para en el primer barco', () => {
+  const t = con({ tipo: 'patrullera', n: 2, f: 0, c: 3, v: true }, { tipo: 'crucero', n: 3, f: 0, c: 6, v: false });
+  assert.deepEqual(usarArma(t, 'torpedo', 4), { k: 3, r: 'tocado', celdas: [0, 1, 2].map((k) => ({ k, r: 'libre' })).concat({ k: 3, r: 'tocado' }), hundidos: [], desde: 0 });
+  const otro = usarArma(t, 'torpedo', 5);
+  assert.deepEqual([otro.k, otro.desde], [8, 9]);
+  // Pasa de largo por lo que ya está tocado, y hunde si toca
+  assert.deepEqual([usarArma(t, 'torpedo', 0).k, usarArma(t, 'torpedo', 0).k], [6, 7]);
+  assert.equal(t.tiros[7], 'tocado');
+  assert.equal(hundido(t, t.barcos[1]), true);
+  assert.deepEqual([usarArma(t, 'torpedo', 97).r, usarArma(t, 'torpedo', 92)], ['agua', null]); // ya no queda nada que mirar
+});
+
+test('la andanada dispara en cruz y puede hundir dos barcos a la vez', () => {
+  assert.deepEqual(zonaDe('andanada', 9).sort((a, b) => a - b), [8, 9, 19]);
+  const t = con({ tipo: 'lancha', n: 1, f: 4, c: 5, v: false }, { tipo: 'lancha', n: 1, f: 6, c: 5, v: false });
+  const res = usarArma(t, 'andanada', 55);
+  assert.deepEqual([res.r, res.hundidos.length, todosHundidos(t)], ['hundido', 2, true]);
+  assert.equal(usarArma(t, 'andanada', 55), null);
+  for (const [arma, k] of [['andanada', 100], ['andanada', '5'], ['avion', null], ['constructor', 5], [undefined, 5]]) assert.equal(usarArma(t, arma, k), null);
+});
+
+test('cada arma se pierde con su barco, y todas las flotas las llevan', () => {
+  for (const tipos of Object.values(FLOTAS)) assert.equal(new Set(Object.keys(ARMAS).map((a) => portador(a, tipos)).filter(Boolean)).size, 3);
+  const t = nuevoTablero(flotaAlAzar(FLOTAS.clasica));
+  assert.equal(estadoArma(t, 'torpedo', []), 'lista');
+  assert.equal(estadoArma(t, 'torpedo', ['torpedo']), 'usada');
+  for (const k of celdasDe(t.barcos.find((b) => b.tipo === 'submarino'))) disparar(t, k);
+  assert.deepEqual(['torpedo', 'avion'].map((a) => estadoArma(t, a, [])), ['perdida', 'lista']);
+});
+
+test('la máquina usa bien las armas y con ellas tarda menos', () => {
+  const turnos = (nivel, armas, veces = 80) => {
+    let total = 0;
+    for (let i = 0; i < veces; i++) {
+      const t = nuevoTablero(flotaAlAzar(FLOTAS.clasica));
+      let quedan = armas;
+      while (!todosHundidos(t)) {
+        const { k, arma } = elegirJugada({ tiros: t.tiros, hundidos: t.barcos.filter((b) => hundido(t, b)), tipos: FLOTAS.clasica }, nivel, quedan);
+        if (arma) assert.ok(quedan.includes(arma));
+        assert.ok(arma ? usarArma(t, arma, k) : disparar(t, k), `${nivel}: jugada que no vale`);
+        quedan = quedan.filter((a) => a !== arma);
+        total++;
+      }
+    }
+    return total / veces;
+  };
+  turnos('facil', Object.keys(ARMAS));
+  for (const nivel of ['normal', 'dificil']) assert.ok(turnos(nivel, Object.keys(ARMAS)) < turnos(nivel, []) - 2, nivel);
 });

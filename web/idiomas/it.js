@@ -13,7 +13,7 @@ export default {
   clasica: 'Classica', clasicaNota: '5 navi, da cinque a due caselle',
   cuaderno: 'Da quaderno', cuadernoNota: '10 navi, quattro da una sola casella',
   repetir: 'Chi colpisce tira ancora', laMaquina: 'Il computer', facil: 'Facile', normal: 'Normale', dificil: 'Difficile',
-  rapidaNota: 'Quando cerchi un avversario si gioca sempre con la flotta classica e chi colpisce tira ancora.',
+  rapidaNota: 'Quando cerchi un avversario si gioca sempre con la flotta classica e chi colpisce tira ancora. Senza armi speciali.',
   sonido: 'Audio', musica: 'Musica', efectos: 'Effetti',
 
   buscando: 'Cerco un avversario…', buscandoNota: 'Si comincia appena arriva qualcuno.',
@@ -48,6 +48,29 @@ export default {
   errorLleno: 'Al momento non c’è posto per altre partite. Riprova tra un po’.', errorMuchas: 'Hai creato molte partite di seguito. Riprova tra un po’.',
   errorFlota: 'Questa disposizione non è valida.', errorServidor: 'Qualcosa è andato storto. Riprova.',
 
+  // Armas especiales
+  armasEspeciales: 'Armi speciali',
+  armasNota: 'Tre vantaggi per partita, da usare una volta',
+  armasPierdes: 'Se la nave affonda, perdi la sua arma.',
+  notaAvion: 'Scopre una zona di 3\u00a0×\u00a03, senza danni.',
+  notaTorpedo: 'Percorre una fila e colpisce la prima nave che trova.',
+  notaAndanada: 'Cinque colpi a croce.',
+  apuntaAvion: 'scegli il centro della zona.',
+  apuntaTorpedo: 'scegli una fila. Entra dal lato più vicino.',
+  apuntaAndanada: 'scegli il centro della croce.',
+  apuntaCon: '{arma}: {como}',
+  armaUsada: 'già usata',
+  armaPerdida: 'persa con la nave',
+  casillaVisto: 'nave in vista',
+  ves: ({ sitio, n }) => `${sitio}: ${n === 1 ? 'nave in vista in 1 casella.' : `nave in vista in ${n} caselle.`}`,
+  noVes: '{sitio}: niente in vista.',
+  teVe: ({ sitio, n }) => `${sitio}: ${n === 1 ? 'avvistata 1 casella della tua flotta.' : `avvistate ${n} caselle della tua flotta.`}`,
+  noTeVe: '{sitio}: nessuna tua nave avvistata.',
+  armas: {
+    moderna: { avion: 'Aereo', torpedo: 'Siluro', andanada: 'Salva' },
+    vela: { avion: 'Pappagallo', torpedo: 'Brulotto', andanada: 'Bordata' },
+  },
+
   // Pie de página
   pie: 'Flota Turquesa: battaglia navale da giocare nel browser. Progetto personale senza scopo di lucro.',
   comoSeJuega: 'Come si gioca',
@@ -65,6 +88,7 @@ export default {
     'Chi colpisce tira ancora (si può disattivare creando la partita).',
     'Vince chi affonda per primo tutta la flotta avversaria.',
     'Contro un’altra persona ci sono 40 secondi per turno. Dopo tre turni di fila senza sparare si perde la partita.',
+    'Con le armi speciali ogni giocatore ha tre vantaggi da usare una sola volta al posto di un colpo: scoprire una zona di 3\u00a0×\u00a03, lanciare un siluro lungo una fila o sparare cinque colpi a croce. Ognuna appartiene a una nave: se affonda, l’arma è persa.',
   ],
   creditosLista: [
     ['Il gioco', 'Disegni, acqua animata e programma originali. Progetto personale senza scopo di lucro.'],

@@ -116,6 +116,42 @@ test('sin repetir, el turno cambia aunque aciertes', async () => {
   primero.ws.close(); segundo.ws.close();
 });
 
+test('armas especiales: una de cada, solo en tu turno, con su barco a flote y si la partida las lleva', async () => {
+  const { primero, segundo, va } = await duelo({ armas: true, repetir: false });
+  assert.deepEqual(va.yo.armas, { avion: 'lista', torpedo: 'lista', andanada: 'lista' });
+  const juega = async (j, m) => { j.manda({ t: 'disparar', ...m }); return j.hasta((x) => x.t === 'sala'); };
+  segundo.manda({ t: 'disparar', k: 5, arma: 'avion' });
+  assert.equal((await segundo.hasta((x) => x.t === 'sala')).ultimo, null); // no le toca
+  for (const arma of ['bomba', 'constructor', {}, 7]) assert.equal((await juega(primero, { k: 5, arma })).ultimo, null);
+  let m = await juega(primero, { k: 55, arma: 'avion' });
+  assert.deepEqual([m.ultimo.arma, m.ultimo.celdas.length, m.miTurno, m.yo.disparos, m.yo.armas.avion], ['avion', 9, false, 0, 'usada']);
+  assert.equal(m.rival.barcos.length, 0); // ve casillas, no barcos
+  assert.equal(m.rival.armas, undefined);
+  // El segundo le hunde el submarino: se queda sin torpedo
+  await segundo.hasta((x) => x.ultimo?.n === 1);
+  const sub = celdasDe(primero.flota.find((b) => b.tipo === 'submarino'));
+  let libre = 0;
+  for (const k of sub) {
+    segundo.marca = segundo.todo.length; primero.marca = primero.todo.length;
+    segundo.manda({ t: 'disparar', k });
+    m = await primero.hasta((x) => x.miTurno);
+    if (k === sub.at(-1)) break;
+    while (m.rival.tiros[libre]) libre++;
+    primero.manda({ t: 'disparar', k: libre });
+    await segundo.hasta((x) => x.miTurno);
+  }
+  assert.equal(m.yo.armas.torpedo, 'perdida');
+  const n = m.ultimo.n;
+  for (const arma of ['torpedo', 'avion']) assert.equal((await juega(primero, { k: 99, arma })).ultimo.n, n);
+  primero.ws.close(); segundo.ws.close();
+
+  const sin = await duelo();
+  assert.equal(sin.va.yo.armas, null);
+  sin.primero.manda({ t: 'disparar', k: 0, arma: 'avion' });
+  assert.equal((await sin.primero.hasta((x) => x.t === 'sala')).ultimo, null);
+  sin.primero.ws.close(); sin.segundo.ws.close();
+});
+
 test('partida rápida junta a dos desconocidos y un tercero no entra', async () => {
   const a = await jugador('Uno'), b = await jugador('uno'), c = await jugador('Tres');
   a.manda({ t: 'crear', modo: 'rapida' });

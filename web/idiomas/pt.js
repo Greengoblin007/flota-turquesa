@@ -14,7 +14,7 @@ export default {
   clasica: 'Clássica', clasicaNota: '5 navios, de cinco a duas casas',
   cuaderno: 'De caderno', cuadernoNota: '10 navios, quatro de uma só casa',
   repetir: 'Quem acerta joga outra vez', laMaquina: 'O computador', facil: 'Fácil', normal: 'Normal', dificil: 'Difícil',
-  rapidaNota: 'Ao procurar adversário, joga-se sempre com a frota clássica e quem acerta joga outra vez.',
+  rapidaNota: 'Ao procurar adversário, joga-se sempre com a frota clássica e quem acerta joga outra vez. Sem armas especiais.',
   sonido: 'Som', musica: 'Música', efectos: 'Efeitos',
 
   buscando: 'À procura de adversário…', buscandoNota: 'O jogo começa assim que chegar alguém.',
@@ -49,6 +49,29 @@ export default {
   errorLleno: 'De momento não cabem mais jogos. Tenta daqui a pouco.', errorMuchas: 'Criaste muitos jogos seguidos. Tenta daqui a pouco.',
   errorFlota: 'Essa disposição não é válida.', errorServidor: 'Algo correu mal. Tenta outra vez.',
 
+  // Armas especiales
+  armasEspeciales: 'Armas especiais',
+  armasNota: 'Três vantagens por jogo, de uso único',
+  armasPierdes: 'Se o navio for ao fundo, perdes a arma dele.',
+  notaAvion: 'Revela uma zona de 3\u00a0×\u00a03, sem a danificar.',
+  notaTorpedo: 'Percorre uma fila e acerta no primeiro navio que encontrar.',
+  notaAndanada: 'Cinco tiros em cruz.',
+  apuntaAvion: 'escolhe o centro da zona.',
+  apuntaTorpedo: 'escolhe uma fila. Entra pelo lado mais próximo.',
+  apuntaAndanada: 'escolhe o centro da cruz.',
+  apuntaCon: '{arma}: {como}',
+  armaUsada: 'já usada',
+  armaPerdida: 'perdida com o navio',
+  casillaVisto: 'navio à vista',
+  ves: ({ sitio, n }) => `${sitio}: ${n === 1 ? 'navio à vista em 1 casa.' : `navio à vista em ${n} casas.`}`,
+  noVes: '{sitio}: nada à vista.',
+  teVe: ({ sitio, n }) => `${sitio}: ${n === 1 ? 'avistou 1 casa da tua frota.' : `avistou ${n} casas da tua frota.`}`,
+  noTeVe: '{sitio}: não avistou nenhum navio teu.',
+  armas: {
+    moderna: { avion: 'Avião', torpedo: 'Torpedo', andanada: 'Salva' },
+    vela: { avion: 'Papagaio', torpedo: 'Brulote', andanada: 'Canhonada' },
+  },
+
   // Pie de página
   pie: 'Flota Turquesa: batalha naval para jogar no navegador. Projeto pessoal sem fins lucrativos.',
   comoSeJuega: 'Como se joga',
@@ -66,6 +89,7 @@ export default {
     'Quem acerta joga outra vez (pode desativar-se ao criar o jogo).',
     'Ganha quem afundar primeiro toda a frota adversária.',
     'Contra outra pessoa há 40 segundos por turno. Três turnos seguidos sem disparar e perde-se o jogo.',
+    'Com armas especiais, cada jogador tem três vantagens de uso único, que gastam o seu tiro: revelar uma zona de 3\u00a0×\u00a03, lançar um torpedo por uma fila ou disparar cinco tiros em cruz. Cada uma pertence a um navio: se ele for ao fundo, perde-se a arma.',
   ],
   creditosLista: [
     ['O jogo', 'Desenhos, água animada e programa próprios. Projeto pessoal sem fins lucrativos.'],

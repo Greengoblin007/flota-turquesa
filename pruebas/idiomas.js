@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { IDIOMAS, TABLAS, barcoEn, elegirIdioma, preferido, t } from '../web/idiomas.js';
-import { BARCOS, FRASES } from '../web/reglas.js';
+import { IDIOMAS, TABLAS, armaEn, barcoEn, elegirIdioma, enLista, preferido, t } from '../web/idiomas.js';
+import { ARMAS, BARCOS, FRASES } from '../web/reglas.js';
 
 const leer = (f) => readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8');
-const DATOS = { quien: 'Ana', sitio: 'B4', barco: 'BARCO', tuyo: 'TUYO', n: 3, vertical: true, mal: true, yo: 45, el: 30, a: 2, b: 1 };
+const DATOS = { quien: 'Ana', sitio: 'B4', arma: 'ARMA', como: 'COMO', barco: 'BARCO', tuyo: 'TUYO', n: 3, vertical: true, mal: true, yo: 45, el: 30, a: 2, b: 1 };
 const huecos = (l, k) => { elegirIdioma(l); const s = [t(k, DATOS)].flat(2).join(' '); return Object.values(DATOS).filter((v) => typeof v === 'string' && s.includes(v)).map((v) => (v === 'TUYO' ? 'BARCO' : v)).sort().join(); };
 
 test('todos los idiomas tienen los mismos textos, con los mismos datos', () => {
@@ -13,7 +13,7 @@ test('todos los idiomas tienen los mismos textos, con los mismos datos', () => {
   for (const [l, tabla] of Object.entries(TABLAS)) {
     assert.deepEqual(Object.keys(tabla).sort(), Object.keys(TABLAS.es).sort(), l);
     for (const k of Object.keys(tabla)) {
-      if (['barcos', 'posesivos'].includes(k)) continue;
+      if (['barcos', 'posesivos', 'armas'].includes(k)) continue;
       assert.equal(huecos(l, k), huecos('es', k), `${l}.${k}`);
       elegirIdioma(l);
       const s = [t(k, DATOS)].flat(2);
@@ -38,6 +38,17 @@ test('cada barco tiene nombre propio y posesivo', () => {
   assert.equal(barcoEn('moderna', 'crucero').tuyo, 'il tuo incrociatore');
   elegirIdioma('fr');
   assert.equal(t('aguasDe', { quien: 'Élodie' }), 'Eaux d’Élodie');
+});
+
+test('cada arma tiene su nombre, distinto en cada flota', () => {
+  for (const l of Object.keys(TABLAS)) {
+    elegirIdioma(l);
+    const nombres = ['moderna', 'vela'].flatMap((e) => Object.keys(ARMAS).map((a) => armaEn(e, a)));
+    assert.equal(nombres.filter(Boolean).length, 6, l);
+    assert.equal(new Set(nombres).size, 6, `${l}: ${nombres}`);
+  }
+  elegirIdioma('es');
+  assert.equal(enLista(['el crucero', 'la lancha']), 'el crucero y la lancha');
 });
 
 test('la página y el juego solo piden textos que existen', () => {

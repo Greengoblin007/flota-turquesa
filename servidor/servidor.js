@@ -11,8 +11,8 @@ import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
-import { FLOTAS, FRASES, NOMBRE_MAX, disparar, flotaAlAzar, hundido, nuevoTablero, revisarFlota, todosHundidos } from '../web/reglas.js';
-import { NIVELES, elegir } from './maquina.js';
+import { ARMAS, FLOTAS, FRASES, NOMBRE_MAX, disparar, estadoArma, flotaAlAzar, hundido, nuevoTablero, revisarFlota, todosHundidos, usarArma } from '../web/reglas.js';
+import { NIVELES, elegir, elegirJugada } from './maquina.js';
 
 const env = process.env;
 const PORT = Number(env.PORT ?? 3005);
@@ -27,6 +27,7 @@ const MS = {
   vacia: 30 * 60_000, // sala sin nadie conectado
 };
 const ANIMACION = 900;         // lo que tarda en verse un disparo: no cuenta en el plazo
+const ANIMACION_ARMA = 2200;
 const FALLOS = 3;              // turnos seguidos sin jugar para perder la partida
 const FALLOS_DESCONECTADO = 2;
 const MAX_SALAS = 500;
@@ -47,7 +48,7 @@ function codigoNuevo() {
 }
 
 const nuevaPlaza = (nombre, token, socket, nivel = null) =>
-  ({ nombre, token, socket, nivel, tablero: null, lista: false, fallos: 0, disparos: 0, aciertos: 0, victorias: 0, revancha: false, ido: false });
+  ({ nombre, token, socket, nivel, tablero: null, lista: false, fallos: 0, disparos: 0, aciertos: 0, usadas: [], victorias: 0, revancha: false, ido: false });
 
 const enVivo = (p) => !!p?.socket && p.socket.readyState === WebSocket.OPEN;
 const alguien = (s) => s.plazas.some(enVivo);
@@ -59,7 +60,7 @@ function nuevaRonda(s) {
   s.turno = s.ganador === null ? randomInt(2) : 1 - s.ganador;
   Object.assign(s, { fase: 'colocar', ganador: null, motivo: null, ultimo: null });
   for (const p of s.plazas) {
-    Object.assign(p, { tablero: null, lista: false, fallos: 0, disparos: 0, aciertos: 0, revancha: false });
+    Object.assign(p, { tablero: null, lista: false, fallos: 0, disparos: 0, aciertos: 0, usadas: [], revancha: false });
     if (p.nivel) colocar(s, p, flotaAlAzar(FLOTAS[s.opciones.flota], azar));
   }
   rearmar(s);
@@ -77,17 +78,30 @@ function terminar(s, ganador, motivo) {
   rearmar(s);
 }
 
-function tirar(s, quien, k) {
+const ACIERTOS = ['tocado', 'hundido'];
+const armasDe = (s, p) => (s.opciones.armas && p.tablero ? Object.fromEntries(Object.keys(ARMAS).map((a) => [a, estadoArma(p.tablero, a, p.usadas)])) : null);
+
+/** El disparo del turno: normal, o con un arma especial. */
+function tirar(s, quien, k, arma = null) {
   const yo = s.plazas[quien], rival = s.plazas[1 - quien];
-  const res = disparar(rival.tablero, k);
+  let res;
+  if (arma === null) {
+    res = disparar(rival.tablero, k);
+    if (res) res = { k, r: res.r, celdas: [{ k, r: res.r }], hundidos: res.barco ? [res.barco] : [] };
+  } else {
+    if (!s.opciones.armas || !Object.hasOwn(ARMAS, arma) || armasDe(s, yo)[arma] !== 'lista') return false;
+    res = usarArma(rival.tablero, arma, k);
+    if (res) yo.usadas.push(arma);
+  }
   if (!res) return false;
-  yo.disparos++;
-  if (res.r !== 'agua') yo.aciertos++;
-  s.ultimo = { n: ++s.n, quien, k, r: res.r, barco: res.barco ?? null };
+  // Puntería: el avión no dispara y el torpedo es uno solo
+  yo.disparos += arma === 'avion' ? 0 : arma === 'torpedo' ? 1 : res.celdas.length;
+  yo.aciertos += res.celdas.filter((c) => ACIERTOS.includes(c.r)).length;
+  s.ultimo = { n: ++s.n, quien, arma, ...res };
   if (todosHundidos(rival.tablero)) terminar(s, quien, 'hundida');
   else {
-    if (res.r === 'agua' || !s.opciones.repetir) s.turno = 1 - quien;
-    rearmar(s);
+    if (!ACIERTOS.includes(res.r) || !s.opciones.repetir) s.turno = 1 - quien;
+    rearmar(s, arma ? ANIMACION_ARMA : ANIMACION);
   }
   return true;
 }
@@ -109,7 +123,9 @@ function rearmar(s, margen = ANIMACION) {
     const m = s.plazas.findIndex((p) => p.nivel);
     if (s.fase !== 'combate' || s.turno !== m || !alguien(s)) return; // contra la máquina no hay prisa
     s.reloj = setTimeout(() => {
-      tirar(s, m, elegir(vistaDe(s, s.plazas[1 - m]), s.plazas[m].nivel, azar));
+      const listas = Object.entries(armasDe(s, s.plazas[m]) ?? {}).filter(([, e]) => e === 'lista').map(([a]) => a);
+      const { k, arma } = elegirJugada(vistaDe(s, s.plazas[1 - m]), s.plazas[m].nivel, listas, azar);
+      tirar(s, m, k, arma);
       repartir(s);
     }, MS.maquina * (1 + azar() * 0.6));
     return;
@@ -136,14 +152,14 @@ function vista(s, i) {
   const ficha = (p) => ({ nombre: p.nombre, nivel: p.nivel, lista: p.lista, disparos: p.disparos, aciertos: p.aciertos, victorias: p.victorias, revancha: p.revancha });
   return {
     t: 'sala', codigo: s.codigo, publica: s.publica, opciones: s.opciones, fase: s.fase,
-    yo: { ...ficha(yo), barcos: yo.tablero?.barcos ?? [], tiros: yo.tablero?.tiros ?? {} },
+    yo: { ...ficha(yo), barcos: yo.tablero?.barcos ?? [], tiros: yo.tablero?.tiros ?? {}, armas: armasDe(s, yo) },
     rival: el ? {
       ...ficha(el), conectado: !!el.nivel || enVivo(el), ido: el.ido,
       barcos: !el.tablero ? [] : s.fase === 'fin' ? el.tablero.barcos : el.tablero.barcos.filter((b) => hundido(el.tablero, b)),
       tiros: el.tablero?.tiros ?? {},
     } : null,
     miTurno: s.fase === 'combate' && s.turno === i,
-    ultimo: s.ultimo && { n: s.ultimo.n, mio: s.ultimo.quien === i, k: s.ultimo.k, r: s.ultimo.r, barco: s.ultimo.barco },
+    ultimo: s.ultimo && { n: s.ultimo.n, mio: s.ultimo.quien === i, k: s.ultimo.k, r: s.ultimo.r, arma: s.ultimo.arma, celdas: s.ultimo.celdas, hundidos: s.ultimo.hundidos, desde: s.ultimo.desde },
     gano: s.fase === 'fin' ? s.ganador === i : null, motivo: s.motivo,
     plazo: s.hasta ? Math.max(0, s.hasta - Date.now()) : null,
     plazoTotal: s.fase === 'colocar' ? MS.colocar : MS.turno,
@@ -203,7 +219,7 @@ function cargar() {
   if (!existsSync(FICHERO)) return;
   try {
     for (const s of JSON.parse(readFileSync(FICHERO, 'utf8'))) {
-      salas.set(s.codigo, { ...s, reloj: null, hasta: null, vacia: Date.now(), plazas: s.plazas.map((p) => ({ ...p, socket: null })) });
+      salas.set(s.codigo, { ...s, ultimo: s.ultimo?.celdas ? s.ultimo : null, reloj: null, hasta: null, vacia: Date.now(), plazas: s.plazas.map((p) => ({ ...p, usadas: p.usadas ?? [], socket: null })) });
       rearmar(salas.get(s.codigo));
     }
   } catch (e) { console.error('No se pudieron leer las salas guardadas:', e); }
@@ -237,7 +253,7 @@ function recibir(ctx, ws, m) {
       const o = m.modo === 'rapida' ? {} : m.opciones ?? {};
       const sala = {
         codigo: codigoNuevo(), publica: m.modo === 'rapida', fase: 'espera', turno: 0, n: 0,
-        opciones: { flota: o.flota === 'cuaderno' ? 'cuaderno' : 'clasica', repetir: o.repetir !== false },
+        opciones: { flota: o.flota === 'cuaderno' ? 'cuaderno' : 'clasica', repetir: o.repetir !== false, armas: o.armas === true },
         plazas: [nuevaPlaza(nombre, m.token, ws)], ultimo: null, ganador: null, motivo: null, vacia: null, reloj: null, hasta: null,
       };
       salas.set(sala.codigo, sala);
@@ -275,7 +291,7 @@ function recibir(ctx, ws, m) {
       return repartir(s);
     }
     case 'disparar': {
-      if (!yo || s.fase !== 'combate' || s.turno !== i || !tirar(s, i, m.k)) return yo ? enviar(ws, vista(s, i)) : mal('ahorano');
+      if (!yo || s.fase !== 'combate' || s.turno !== i || !tirar(s, i, m.k, m.arma ?? null)) return yo ? enviar(ws, vista(s, i)) : mal('ahorano');
       yo.fallos = 0;
       return repartir(s);
     }

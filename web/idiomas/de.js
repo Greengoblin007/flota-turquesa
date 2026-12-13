@@ -17,7 +17,7 @@ export default {
   clasica: 'Klassisch', clasicaNota: '5 Schiffe, von fünf bis zwei Feldern',
   cuaderno: 'Wie auf Papier', cuadernoNota: '10 Schiffe, vier davon mit nur einem Feld',
   repetir: 'Wer trifft, schießt noch mal', laMaquina: 'Der Computer', facil: 'Leicht', normal: 'Normal', dificil: 'Schwer',
-  rapidaNota: 'Bei der Gegnersuche wird immer mit der klassischen Flotte gespielt, und wer trifft, schießt noch mal.',
+  rapidaNota: 'Bei der Gegnersuche wird immer mit der klassischen Flotte gespielt, und wer trifft, schießt noch mal. Ohne Spezialwaffen.',
   sonido: 'Ton', musica: 'Musik', efectos: 'Effekte',
 
   buscando: 'Gegner wird gesucht…', buscandoNota: 'Es geht los, sobald jemand kommt.',
@@ -52,6 +52,29 @@ export default {
   errorLleno: 'Gerade ist kein Platz für weitere Spiele. Versuch es später noch mal.', errorMuchas: 'Du hast viele Spiele hintereinander erstellt. Versuch es später noch mal.',
   errorFlota: 'Diese Aufstellung ist nicht erlaubt.', errorServidor: 'Etwas ist schiefgelaufen. Versuch es noch mal.',
 
+  // Armas especiales
+  armasEspeciales: 'Spezialwaffen',
+  armasNota: 'Drei Vorteile pro Spiel, jeder nur einmal',
+  armasPierdes: 'Sinkt das Schiff, ist seine Waffe verloren.',
+  notaAvion: 'Deckt einen Bereich von 3\u00a0×\u00a03 auf, ohne Schaden.',
+  notaTorpedo: 'Läuft eine Reihe entlang und trifft das erste Schiff.',
+  notaAndanada: 'Fünf Schüsse im Kreuz.',
+  apuntaAvion: 'Wähl die Mitte des Bereichs.',
+  apuntaTorpedo: 'Wähl eine Reihe. Der Start ist auf der näheren Seite.',
+  apuntaAndanada: 'Wähl die Mitte des Kreuzes.',
+  apuntaCon: '{arma}: {como}',
+  armaUsada: 'schon benutzt',
+  armaPerdida: 'mit dem Schiff verloren',
+  casillaVisto: 'Schiff in Sicht',
+  ves: ({ sitio, n }) => `${sitio}: ${n === 1 ? 'Schiff in Sicht auf 1 Feld.' : `Schiff in Sicht auf ${n} Feldern.`}`,
+  noVes: '{sitio}: nichts in Sicht.',
+  teVe: ({ sitio, n }) => `${sitio}: ${n === 1 ? '1 Feld deiner Flotte entdeckt.' : `${n} Felder deiner Flotte entdeckt.`}`,
+  noTeVe: '{sitio}: keins deiner Schiffe entdeckt.',
+  armas: {
+    moderna: { avion: 'Flugzeug', torpedo: 'Torpedo', andanada: 'Salve' },
+    vela: { avion: 'Papagei', torpedo: 'Brander', andanada: 'Breitseite' },
+  },
+
   // Pie de página
   pie: 'Flota Turquesa: Schiffe versenken im Browser. Ein persönliches, nicht kommerzielles Projekt.',
   comoSeJuega: 'Spielanleitung',
@@ -69,6 +92,7 @@ export default {
     'Wer trifft, schießt noch mal (lässt sich beim Erstellen des Spiels abschalten).',
     'Wer zuerst die ganze gegnerische Flotte versenkt, gewinnt.',
     'Gegen andere Personen hat man 40 Sekunden pro Zug. Wer dreimal hintereinander nicht schießt, verliert.',
+    'Mit Spezialwaffen haben beide drei Vorteile, die je einmal statt eines Schusses eingesetzt werden: einen Bereich von 3\u00a0×\u00a03 aufdecken, einen Torpedo durch eine Reihe schicken oder fünf Schüsse im Kreuz abgeben. Jede Waffe gehört zu einem Schiff: Sinkt es, ist sie verloren.',
   ],
   creditosLista: [
     ['Das Spiel', 'Eigene Zeichnungen, eigenes animiertes Wasser und eigener Code. Ein persönliches, nicht kommerzielles Projekt.'],

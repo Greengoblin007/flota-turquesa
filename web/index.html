@@ -50,6 +50,7 @@
           <label><input type="radio" name="flota" value="cuaderno"><span><b data-t="cuaderno">De cuaderno</b><small data-t="cuadernoNota">10 barcos, cuatro de una sola casilla</small></span></label>
         </fieldset>
         <label class="marca"><input type="checkbox" id="repetir" checked><span data-t="repetir">Quien acierta, repite</span></label>
+        <label class="marca"><input type="checkbox" id="con-armas"><span><b data-t="armasEspeciales">Armas especiales</b><small data-t="armasNota"></small></span></label>
         <fieldset><legend data-t="laMaquina">La máquina</legend>
           <div class="trio">
             <label><input type="radio" name="nivel" value="facil"><span data-t="facil">Fácil</span></label>
@@ -99,6 +100,7 @@
   <section class="panel">
     <h2 data-t="coloca">Coloca tu flota</h2>
     <p id="colocar-texto" role="status"></p>
+    <ul id="arsenal" hidden></ul>
     <div class="reloj" hidden><i></i><span></span></div>
     <button class="boton" type="button" id="lista">Listo</button>
     <button class="boton claro" type="button" id="azar" data-t="azar">Otra al azar</button>
@@ -113,6 +115,7 @@
       <h2 id="turno"></h2>
       <p id="parte" role="status"></p>
     </div>
+    <div id="armas" role="group" aria-label="Armas especiales" data-t-aria-label="armasEspeciales" hidden></div>
     <div class="reloj" hidden><i></i><span></span></div>
     <div id="final" hidden>
       <button class="boton" type="button" id="revancha">Revancha</button>

@@ -1,10 +1,11 @@
 // El navegador: pinta lo que cuenta el servidor y le manda lo que quiere hacer la persona.
-import { BARCOS, FLOTAS, FRASES, LADO, celdasDe, conflictos, flotaAlAzar, hundido, nombreCasilla } from './reglas.js';
+import { ARMAS, BARCOS, FLOTAS, FRASES, LADO, abierta, celdasDe, conflictos, flotaAlAzar, hundido, nombreCasilla, portador, zonaDe } from './reglas.js';
+import { dibujoArma, nombreArma, sonidoArma } from './armas.js';
 import { dibujoBarco, elegirEpoca, epocaActual, nombreBarco, nombresDe, situar } from './barcos.js';
 import { cielo } from './cielo.js';
 import { crearCosta } from './costa.js';
 import { crearFauna } from './fauna.js';
-import { IDIOMAS, elegirIdioma, idioma, t, traducirPagina } from './idiomas.js';
+import { IDIOMAS, elegirIdioma, enLista, idioma, t, traducirPagina } from './idiomas.js';
 import { crearMusica } from './musica.js';
 import { avisos, conAudio, estaMudo, silenciar, sonar } from './sonido.js';
 
@@ -140,18 +141,30 @@ function crearTablero(donde, alTocar) {
         d.className = `barco ${b.clase ?? ''} ${d.dataset.nuevo && b.emerge ? 'emerge' : ''}`;
       });
     },
-    pintarTiros(tiros, ultima) {
+    pintarTiros(tiros, ultimas) {
       casillas.forEach((c, k) => {
         const r = tiros[k];
         if (r) c.dataset.r = r; else { delete c.dataset.r; c.classList.remove('nueva'); }
-        c.classList.toggle('ultima', k === ultima);
-        if (alTocar) c.setAttribute('aria-label', nombreCasilla(k) + (r ? `, ${t({ agua: 'casillaAgua', tocado: 'casillaTocado', libre: 'casillaLibre' }[r])}` : ''));
+        c.classList.toggle('ultima', ultimas.includes(k));
+        if (alTocar) c.setAttribute('aria-label', nombreCasilla(k) + (r ? `, ${t({ agua: 'casillaAgua', tocado: 'casillaTocado', libre: 'casillaLibre', visto: 'casillaVisto' }[r])}` : ''));
       });
     },
     /** Centro de una casilla, en píxeles del canvas del agua. */
     centro(k) {
       const t = tablero.getBoundingClientRect(), o = lienzo.getBoundingClientRect(), lado = t.width / LADO;
       return [t.left - o.left + ((k % LADO) + 0.5) * lado, t.top - o.top + (Math.floor(k / LADO) + 0.5) * lado];
+    },
+    /** Lleva un dibujo de una casilla a otra (en casillas: pueden caer fuera del tablero). */
+    async volar(svg, clase, [x0, y0], [x1, y1], ms) {
+      const d = document.createElement('div'), lado = tablero.clientWidth / LADO;
+      d.className = `volador ${clase}`;
+      d.innerHTML = svg;
+      tablero.append(d);
+      const sitio = (x, y) => `${(x + 0.5) * lado}px ${(y + 0.5) * lado}px`;
+      const fuera = (x) => (x < 0 || x >= LADO ? 0 : 1);
+      try {
+        await d.animate([{ translate: sitio(x0, y0), opacity: fuera(x0) }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { translate: sitio(x1, y1), opacity: fuera(x1) }], { duration: ms, easing: 'linear', fill: 'both' }).finished;
+      } catch {} finally { d.remove(); }
     },
     efecto(clase, k) {
       const d = document.createElement('div');
@@ -202,7 +215,7 @@ let invitado = null;
 
 function crear(modo) {
   cerrada = false;
-  mandar({ t: 'crear', modo, nombre: nombre.value, token: (llave = nuevaLlave()), nivel: marcado('nivel'), opciones: { flota: marcado('flota'), repetir: $('#repetir').checked } });
+  mandar({ t: 'crear', modo, nombre: nombre.value, token: (llave = nuevaLlave()), nivel: marcado('nivel'), opciones: { flota: marcado('flota'), repetir: $('#repetir').checked, armas: $('#con-armas').checked } });
 }
 let llave = null; // la de la petición en curso; pasa a la sesión cuando el servidor la acepta
 
@@ -230,7 +243,7 @@ async function pintarPortada() {
   mostrar('portada');
   $('#invitacion').hidden = $('#aceptar').hidden = !invitado;
   $('#modos').hidden = !!invitado;
-  if (invitado) $('#invitacion').textContent = t('reto', { quien: invitado.anfitrion || t('marinero') });
+  if (invitado) $('#invitacion').textContent = t('reto', { quien: invitado.anfitrion || t('marinero') }) + (invitado.opciones?.armas ? ` · ${t('armasEspeciales')}` : '');
   try {
     const a = await (await fetch('/api/ahora')).json();
     $('#ahora').textContent = a.buscando ? t('hayAlguien') : a.partidas ? t('enJuego', { n: a.partidas }) : '';
@@ -279,6 +292,9 @@ function pintarColocar(v) {
     }));
   }
   if (v.yo.lista && v.yo.barcos.length) flota = v.yo.barcos;
+  $('#arsenal').hidden = !v.opciones.armas;
+  if (v.opciones.armas) $('#arsenal').innerHTML = Object.keys(ARMAS).map((a) =>
+    `<li data-arma="${a}">${dibujoArma(a)}<span><b>${nombreArma(a)}</b> · ${nombreBarco(portador(a, FLOTAS[v.opciones.flota]))}<small>${t(NOTAS[a])}</small></span></li>`).join('') + `<li class="aviso-armas">${t('armasPierdes')}</li>`;
   repintarFlota();
 }
 function repintarFlota() {
@@ -366,11 +382,76 @@ const marMio = crearTablero($('#mar-mio'), null);
 for (const mar of ['#mar-rival', '#mar-mio']) $(mar).insertAdjacentHTML('beforeend', '<ul class="recuento"></ul>');
 
 function apuntar(k) {
-  if (!vista?.miTurno || ocupado || marRival.el.querySelector('.mira') || vista.rival.tiros[k]) return;
+  if (!vista?.miTurno || ocupado || marRival.el.querySelector('.mira')) return;
+  if (armada) {
+    const zona = zonaDe(armada, k);
+    if (armada === 'andanada' ? !zona.some((j) => abierta(vista.rival, j)) : zona.every((j) => vista.rival.tiros[j] && !(armada === 'torpedo' && vista.rival.tiros[j] === 'visto'))) return;
+    enfocar(k);
+  } else if (!abierta(vista.rival, k)) return;
   marRival.casillas[k].classList.add('mira');
-  sonar('disparo');
-  mandar({ t: 'disparar', k });
+  sonar(armada ? sonidoArma(armada) : 'disparo');
+  mandar({ t: 'disparar', k, arma: armada });
 }
+
+// --- Armas especiales: se elige una y el siguiente disparo sale con ella
+const NOTAS = { avion: 'notaAvion', torpedo: 'notaTorpedo', andanada: 'notaAndanada' };
+const APUNTA = { avion: 'apuntaAvion', torpedo: 'apuntaTorpedo', andanada: 'apuntaAndanada' };
+let armada = null;
+const comoApuntar = () => t('apuntaCon', { arma: nombreArma(armada), como: t(APUNTA[armada]) });
+
+/** Marca las casillas a las que llegaría el arma elegida. */
+function enfocar(k) {
+  marRival.el.querySelector('.rumbo')?.remove();
+  for (const c of marRival.el.querySelectorAll('.zona')) c.classList.remove('zona');
+  if (!armada || k === null) return;
+  const zona = zonaDe(armada, k);
+  for (const j of zona) marRival.casillas[j].classList.add('zona');
+  if (armada !== 'torpedo') return;
+  const d = document.createElement('div'); // el torpedo, en la boca de la fila por la que entra
+  d.className = 'rumbo';
+  d.innerHTML = dibujoArma('torpedo');
+  Object.assign(d.style, { left: `${(zona[0] % LADO) * 10}%`, top: `${Math.floor(k / LADO) * 10}%`, scale: zona[0] % LADO ? '-1 1' : '' });
+  marRival.tablero.append(d);
+}
+for (const e of ['pointerover', 'focusin']) marRival.el.addEventListener(e, (x) => {
+  if (armada && x.pointerType !== 'touch' && x.target.dataset.k && !marRival.el.querySelector('.mira')) enfocar(+x.target.dataset.k);
+});
+marRival.el.addEventListener('pointerleave', () => { if (!marRival.el.querySelector('.mira')) enfocar(null); });
+
+function armar(a) {
+  armada = a;
+  enfocar(null);
+  pintarArmas(vista);
+  $('#parte').textContent = a ? comoApuntar() : parte(vista);
+}
+function pintarArmas(v) {
+  const armas = v.fase === 'combate' ? v.yo.armas : null;
+  if (!v.miTurno || armas?.[armada] !== 'lista') armada = null;
+  $('#armas').hidden = !armas;
+  marRival.el.classList.toggle('armada', !!armada);
+  marRival.el.dataset.arma = armada ?? '';
+  if (!armas) return;
+  const firma = [epocaActual(), idioma()].join();
+  if ($('#armas').dataset.firma !== firma) {
+    $('#armas').dataset.firma = firma;
+    $('#armas').innerHTML = Object.keys(ARMAS).map((a) => `<button type="button" data-arma="${a}">${dibujoArma(a)}<span>${nombreArma(a)}</span></button>`).join('');
+  }
+  for (const b of $('#armas').children) {
+    const a = b.dataset.arma, estado = armas[a];
+    b.className = estado;
+    // aria-disabled y no disabled: así no se pierde el foco al cambiar el turno
+    b.setAttribute('aria-disabled', estado !== 'lista' || !v.miTurno);
+    b.setAttribute('aria-pressed', armada === a);
+    b.title = t(NOTAS[a]);
+    b.setAttribute('aria-label', [nombreArma(a), { usada: t('armaUsada'), perdida: t('armaPerdida') }[estado] ?? t(NOTAS[a])].join(', '));
+  }
+}
+$('#armas').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || b.getAttribute('aria-disabled') === 'true' || ocupado || marRival.el.querySelector('.mira')) return;
+  armar(armada === b.dataset.arma ? null : b.dataset.arma);
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && armada && !marRival.el.querySelector('.mira')) armar(null); });
 
 function recuento(donde, tipos, caidos) {
   const quedan = caidos.map((b) => b.tipo), html = tipos.map((tipo) => {
@@ -391,20 +472,30 @@ const puntos = (p) => (p.disparos ? Math.round((p.aciertos / p.disparos) * 100) 
 function parte(v) {
   const u = v.ultimo;
   if (!u) return t(v.miTurno ? 'empiezas' : 'empieza');
+  const sitio = (u.arma ? `${nombreArma(u.arma)} ` : '') + nombreCasilla(u.k);
+  if (u.arma === 'avion') {
+    const n = u.celdas.filter((c) => c.r === 'visto').length;
+    return t(u.mio ? (n ? 'ves' : 'noVes') : n ? 'teVe' : 'noTeVe', { sitio, n });
+  }
   const clave = u.mio ? { hundido: 'hundes', tocado: v.miTurno ? 'tocasRepites' : 'tocas', agua: 'fallas' } : { hundido: 'teHunde', tocado: 'teToca', agua: 'falla' };
-  return t(clave[u.r], { sitio: nombreCasilla(u.k), ...(u.barco && nombresDe(u.barco.tipo)) });
+  const nombres = u.hundidos.map((b) => nombresDe(b.tipo));
+  return t(clave[u.r], { sitio, barco: enLista(nombres.map((x) => x.barco)), tuyo: enLista(nombres.map((x) => x.tuyo)) });
 }
 
-function pintarCombate(v) {
+function pintarCombate(v, nuevo) {
   mostrar('combate');
   const fin = v.fase === 'fin', yo = v.yo, r = v.rival, u = v.ultimo;
   const cae = (t, b) => hundido(t, b);
+  // Lo que se enmarca del último disparo: los aciertos o, si no hay, donde se apuntó
+  const dados = u?.celdas.filter((c) => c.r !== 'agua' && c.r !== 'libre').map((c) => c.k) ?? [], marco = dados.length ? dados : u ? [u.k] : [];
 
   marMio.pintarBarcos(yo.barcos.map((b) => ({ ...b, clase: cae(yo, b) ? 'hundido' : '' })));
-  marMio.pintarTiros(yo.tiros, u && !u.mio ? u.k : -1);
+  marMio.pintarTiros(yo.tiros, u && !u.mio ? marco : []);
   marRival.pintarBarcos(r.barcos.map((b) => ({ ...b, emerge: true, clase: cae(r, b) ? 'hundido' : 'faltaba' })));
-  marRival.pintarTiros(r.tiros, u?.mio ? u.k : -1);
+  marRival.pintarTiros(r.tiros, u?.mio ? marco : []);
   marRival.el.querySelector('.mira')?.classList.remove('mira');
+  if (nuevo) { armada = null; enfocar(null); }
+  pintarArmas(v);
 
   $('#mar-rival h3').textContent = r.nivel ? t('aguasMaquina') : t('aguasDe', { quien: deNombre(r) });
   $('#mar-mio h3').textContent = t('tuFlota');
@@ -417,7 +508,7 @@ function pintarCombate(v) {
   $('#turno').textContent = fin ? t(v.gano ? 'victoria' : 'derrota') : v.miTurno ? t('tuTurno') : r.nivel ? t('turnoMaquina') : t('turnoDe', { quien: deNombre(r) });
   $('#parte').textContent = fin
     ? `${motivo(v)} ${t('resumen', { yo: puntos(yo), el: puntos(r), a: yo.victorias, b: r.victorias })}`
-    : !r.conectado ? t('sinConexion', { quien: deNombre(r) }) : parte(v);
+    : !r.conectado ? t('sinConexion', { quien: deNombre(r) }) : armada ? comoApuntar() : parte(v);
   document.title = !fin && v.miTurno ? `${t('avisoTurno')} · Flota Turquesa` : 'Flota Turquesa';
 
   $('#final').hidden = !fin;
@@ -458,10 +549,10 @@ async function aplicar(v) {
     if (misma && antes.fase === 'espera') sonar('turno');
     return pintarColocar(v);
   }
-  pintarCombate(v);
+  pintarCombate(v, nuevo);
   if (nuevo) {
     const t = v.ultimo.mio ? marRival : marMio;
-    t.casillas[v.ultimo.k].classList.add('nueva');
+    for (const c of v.ultimo.celdas) t.casillas[c.k].classList.add('nueva');
   }
   if (v.fase === 'combate' && v.miTurno && !(misma && antes.miTurno)) sonar('turno');
   if (v.fase === 'fin' && misma && antes.fase !== 'fin') {
@@ -473,17 +564,45 @@ async function aplicar(v) {
 }
 
 async function verDisparo(v) {
-  const { mio, k, r, barco } = v.ultimo, t = mio ? marRival : marMio;
-  if (!quieto.matches) {
-    t.efecto('obus', k);
-    if (!mio) sonar('disparo');
-    await dormir(330);
+  const { mio, k, r, arma, celdas, hundidos, desde } = v.ultimo, mar = mio ? marRival : marMio;
+  const cae = (c) => {
+    if (c.r === 'agua') return agua.salpicar(...mar.centro(c.k), 1);
+    mar.efecto('fogonazo', c.k);
+    agua.salpicar(...mar.centro(c.k), 0.7);
+  };
+  const f = Math.floor(k / LADO), c = k % LADO;
+  if (arma && !mio) sonar(sonidoArma(arma));
+  mar.el.querySelector('.rumbo')?.remove(); // ya ha salido
+
+  if (arma === 'avion') {
+    // Sale del lado de quien lo manda, y las casillas se descubren al pasar
+    const de = mio ? -2 : LADO + 1, a = mio ? LADO + 1 : -2;
+    if (!quieto.matches) {
+      for (const x of celdas) if (x.r === 'visto') setTimeout(() => mar.efecto('destello', x.k), 1150 * ((Math.abs(de - (x.k % LADO)) + 0.6) / (LADO + 3)));
+      await mar.volar(dibujoArma(arma), mio ? 'grande' : 'grande vuelto', [de, f], [a, f], 1150);
+    }
+    return sonar(r);
   }
-  sonar(r);
-  if (r === 'agua') return agua.salpicar(...t.centro(k), 1);
-  t.efecto('fogonazo', k);
-  agua.salpicar(...t.centro(k), 0.7);
-  if (r === 'hundido') celdasDe(barco).forEach((c, i) => setTimeout(() => { if (c !== k) t.efecto('fogonazo', c); agua.salpicar(...t.centro(c), 0.6); }, 90 * i));
+  if (arma === 'torpedo') {
+    const entra = desde % LADO === 0, dado = r !== 'agua';
+    if (!quieto.matches) {
+      const x0 = entra ? -1 : LADO, x1 = dado ? c : entra ? LADO : -1, pasos = Math.abs(x1 - x0), ms = 95 * pasos;
+      for (let i = 1; i < pasos; i++) setTimeout(() => agua.salpicar(...mar.centro(f * LADO + x0 + (entra ? i : -i)), 0.28), 95 * i);
+      await mar.volar(dibujoArma(arma), entra ? '' : 'vuelto', [x0, f], [x1, f], ms);
+    }
+    sonar(r);
+    if (dado) cae({ k, r });
+  } else {
+    if (!quieto.matches) {
+      celdas.forEach((x, i) => setTimeout(() => mar.efecto('obus', x.k), 85 * i));
+      if (!mio && !arma) sonar('disparo');
+      celdas.slice(0, -1).forEach((x, i) => setTimeout(() => cae(x), 330 + 85 * i));
+      await dormir(330 + 85 * (celdas.length - 1));
+    }
+    sonar(r);
+    cae(celdas.at(-1));
+  }
+  for (const barco of hundidos) celdasDe(barco).forEach((x, i) => setTimeout(() => { if (x !== k) mar.efecto('fogonazo', x); agua.salpicar(...mar.centro(x), 0.6); }, 90 * i));
 }
 
 // --- Reloj
@@ -553,7 +672,7 @@ conAudio((ctx) => {
   tocarMusica();
 });
 avisos.suena = (e) => {
-  if (['agua', 'tocado', 'hundido'].includes(e)) musica?.apartar(0.5, e === 'hundido' ? 1 : 0.4);
+  if (['agua', 'tocado', 'hundido', 'andanada'].includes(e)) musica?.apartar(0.5, e === 'hundido' ? 1 : 0.4);
   if (['gana', 'pierde'].includes(e)) musica?.apartar(0.15, 1.6);
 };
 document.addEventListener('visibilitychange', tocarMusica);

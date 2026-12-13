@@ -15,6 +15,8 @@ Aquí dentro usa el `ws` del proyecto de arriba. Si se mueve la carpeta a otro s
 - `web/agua.js`: el agua y los tiburones (WebGL, sin dependencias). `demo/` la enseña con controles.
 - `web/barcos.js` y `web/veleros.js`: los dibujos de la flota, moderna o de vela. Es una preferencia de
   cada jugador: reglas y servidor no cambian. `web/juego.js`: la interfaz.
+- `web/armas.js`: los dibujos de las armas especiales (avión, torpedo y salva; con la vela, loro, brulote
+  y andanada). Lo que hacen está en `web/reglas.js`.
 - `web/letra/`: Fredoka, servida desde aquí, con su licencia.
 - `banner/`: el banner de 234 × 60 para webs amigas; `node banner/exportar.mjs` lo vuelve a generar.
 - `web/idiomas.js` y `web/idiomas/`: español, inglés, francés, alemán, italiano y portugués. El
@@ -36,3 +38,8 @@ Las salas se guardan en `data/` (fuera de git), así que un reinicio no corta la
 Reglas: los barcos no se tocan, ni en diagonal; quien acierta repite (se puede quitar); 40 s por
 turno. A los tres turnos seguidos sin disparar (dos si se ha ido la conexión) se pierde. Contra la
 máquina no hay reloj.
+
+Armas especiales (se eligen al crear la partida): una de cada por jugador, en lugar del disparo del
+turno y mientras siga a flote el barco que la lleva. El avión descubre 3 × 3 casillas y cede el turno; el
+torpedo recorre una fila hasta el primer barco; la salva dispara cinco veces en cruz. Cada una ahorra
+entre dos y cinco turnos de media.

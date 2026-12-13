@@ -13,7 +13,7 @@ export default {
   clasica: 'Classic', clasicaNota: '5 ships, from five squares down to two',
   cuaderno: 'Pen and paper', cuadernoNota: '10 ships, four of them a single square',
   repetir: 'A hit earns another shot', laMaquina: 'The computer', facil: 'Easy', normal: 'Normal', dificil: 'Hard',
-  rapidaNota: 'Finding an opponent always uses the classic fleet, and a hit earns another shot.',
+  rapidaNota: 'Finding an opponent always uses the classic fleet, and a hit earns another shot. No special weapons.',
   sonido: 'Sound', musica: 'Music', efectos: 'Effects',
 
   buscando: 'Finding an opponent…', buscandoNota: 'The game starts as soon as someone arrives.',
@@ -48,6 +48,29 @@ export default {
   errorLleno: 'There’s no room for more games right now. Try again in a while.', errorMuchas: 'You’ve created a lot of games in a row. Try again in a while.',
   errorFlota: 'That layout isn’t allowed.', errorServidor: 'Something went wrong. Try again.',
 
+  // Armas especiales
+  armasEspeciales: 'Special weapons',
+  armasNota: 'Three one-time advantages per game',
+  armasPierdes: 'Lose the ship and you lose its weapon.',
+  notaAvion: 'Reveals a 3\u00a0×\u00a03 area without damaging it.',
+  notaTorpedo: 'Runs along a row and hits the first ship it finds.',
+  notaAndanada: 'Five shots in a cross.',
+  apuntaAvion: 'pick the centre of the area.',
+  apuntaTorpedo: 'pick a row. It enters from the nearest side.',
+  apuntaAndanada: 'pick the centre of the cross.',
+  apuntaCon: '{arma}: {como}',
+  armaUsada: 'already used',
+  armaPerdida: 'lost with its ship',
+  casillaVisto: 'ship in sight',
+  ves: ({ sitio, n }) => `${sitio}: ${n === 1 ? 'ship in sight on 1 square.' : `ship in sight on ${n} squares.`}`,
+  noVes: '{sitio}: nothing in sight.',
+  teVe: ({ sitio, n }) => `${sitio}: ${n === 1 ? 'spotted 1 square of your fleet.' : `spotted ${n} squares of your fleet.`}`,
+  noTeVe: '{sitio}: spotted none of your ships.',
+  armas: {
+    moderna: { avion: 'Plane', torpedo: 'Torpedo', andanada: 'Salvo' },
+    vela: { avion: 'Parrot', torpedo: 'Fireship', andanada: 'Broadside' },
+  },
+
   // Pie de página
   pie: 'Flota Turquesa: battleships to play in your browser. A personal, non-profit project.',
   comoSeJuega: 'How to play',
@@ -65,6 +88,7 @@ export default {
     'A hit earns another shot (you can turn this off when creating a game).',
     'The first to sink the whole enemy fleet wins.',
     'Against another person you have 40 seconds per turn. Go three turns in a row without shooting and you lose.',
+    'With special weapons, each player gets three one-time advantages, each used in place of a shot: reveal a 3\u00a0×\u00a03 area, send a torpedo along a row, or fire five shots in a cross. Each one belongs to a ship: if it sinks, the weapon is lost.',
   ],
   creditosLista: [
     ['The game', 'Original drawings, animated water and code. A personal, non-profit project.'],
