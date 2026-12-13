@@ -15,6 +15,8 @@ Aquí dentro usa el `ws` del proyecto de arriba. Si se mueve la carpeta a otro s
 - `web/agua.js`: el agua y los tiburones (WebGL, sin dependencias). `demo/` la enseña con controles.
 - `web/barcos.js` y `web/veleros.js`: los dibujos de la flota, moderna o de vela. Es una preferencia de
   cada jugador: reglas y servidor no cambian. `web/juego.js`: la interfaz.
+- `web/costa.js`: islas con palmeras y arrecifes en los huecos que deja cada pantalla. La arena, las
+  olas de la orilla y el coral los pinta `agua.js` (opción `islas`).
 - `web/compositor.js` y `web/musica.js`: la música, que se compone sobre la marcha (calipso o vals
   marinero, según la flota) y sigue la partida. `web/sonido.js`: los efectos.
 - `servidor/servidor.js`: salas, turnos y plazos. Manda a cada jugador solo lo que puede saber: los

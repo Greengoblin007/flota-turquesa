@@ -8,6 +8,10 @@
 html{height:100%;-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100%;position:relative;background:var(--agua);color:var(--tinta);font:16px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 #agua{position:absolute;inset:0;width:100%;height:100%;display:block}
+#costa{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#costa svg{position:absolute;width:var(--t);height:var(--t);margin:calc(var(--t)/-2);overflow:visible}
+#costa .copa{animation:brisa 6s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes brisa{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg) scale(1.015)}}
 main{position:relative;max-width:1180px;margin:auto;padding:clamp(14px,2.4vw,32px) 16px;min-height:100vh;min-height:100dvh}
 h1,h2,h3,p,fieldset{margin:0}
 h1{font-size:clamp(46px,9vw,92px);line-height:.95;font-weight:600}
@@ -171,6 +175,7 @@ dialog::backdrop{background:rgba(11,70,80,.45)}
   #espera{min-height:100dvh}
   #portada{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;max-width:480px}
   #portada .panel{grid-column:1;grid-row:auto}
+  #portada{padding-bottom:170px}
   .desfile{min-height:0;height:min(46vw,200px);margin:10px 0}
   #colocar{grid-template-columns:minmax(0,1fr);max-width:560px;gap:12px}
   #mar-colocar{max-width:none}
@@ -194,6 +199,6 @@ dialog::backdrop{background:rgba(11,70,80,.45)}
   .recuento li{width:calc(var(--n)*15px)}
 }
 @media(prefers-reduced-motion:reduce){
-  .barco i,.desfile svg,.barco.emerge,.casilla.nueva::after{animation:none}
+  #costa .copa,.barco i,.desfile svg,.barco.emerge,.casilla.nueva::after{animation:none}
   .boton,.frases button,.sonidos button{transition:none}
 }

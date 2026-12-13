@@ -24,6 +24,7 @@
     brillo: 0.65,      // 0..1, red de luz del fondo y destellos
     fondo: 0.6,        // 0..1, contraste entre bancos de arena y zonas hondas
     tiburones: 0,      // 0..4 siluetas nadando bajo la superficie
+    islas: [],         // [{ x, y, r, semilla, coral }] en px CSS; coral: arrecife sumergido
     largoTiburon: 120, // px CSS; los hay algo menores
     escala: 120,       // px CSS por celda de luz: más alto, agua más cercana
     resolucion: 1.5,   // tope de devicePixelRatio
@@ -31,6 +32,7 @@
 
   const MAX_ONDAS = 8;
   const MAX_TIBURONES = 4;
+  const MAX_ISLAS = 4;
   const VIDA_ONDA = 4;     // segundos
   const BUCLE = 24;        // segundos; todo el movimiento es periódico en este tiempo
   const PERIODO = 16;      // celdas; el dibujo se repite sin costura cada PERIODO celdas
@@ -46,6 +48,7 @@ uniform vec3 u_col[4];
 uniform vec4 u_ondas[${MAX_ONDAS}];   // x, y (celdas), edad (s), fuerza
 uniform vec4 u_tib[${MAX_TIBURONES}];      // x, y (celdas), rumbo, fase del coletazo
 uniform vec2 u_tibForma[${MAX_TIBURONES}]; // largo (celdas), curva del cuerpo
+uniform vec4 u_islas[${MAX_ISLAS}];    // x, y, radio (celdas), semilla (negativa: arrecife)
 const float TAU = 6.2831853;
 
 vec2 azar(vec2 c, float per) {
@@ -100,6 +103,35 @@ float tiburon(vec2 q, vec4 t, vec2 forma) {
   return smoothstep(-.007, .010, d);
 }
 
+// Distancia a la orilla de una isla: negativa en tierra
+float orilla(vec2 v, float r, float s) {
+  float a = atan(v.y, v.x);
+  return length(v) - r * (1. + .085 * sin(3. * a + s) + .05 * sin(5. * a + s * 2.3) + .022 * sin(11. * a + s * 4.1));
+}
+
+// Corales: matas redondeadas de colores. rgb = color, a = cuánto tapan
+// Cada mata está entera o no está: se decide por su centro, y hacia fuera son más pequeñas
+vec4 corales(vec2 q, vec3 isla) {
+  vec2 x = q * 3.1, i = floor(x), f = fract(x);
+  vec4 c = vec4(0.);
+  for (int m = -1; m <= 1; m++) for (int n = -1; n <= 1; n++) {
+    vec2 g = vec2(float(m), float(n)), h = azar(i + g + 53., 997.);
+    vec2 r = g - f + .2 + .6 * h;
+    float lejos = length((x + r) / 3.1 - isla.xy) / isla.z + .3 * (h.x - .5);
+    if (lejos > .86) continue;
+    float a = atan(r.y, r.x), tam = (.34 + .34 * h.y) * (1. - .45 * smoothstep(.45, .86, lejos));
+    float d = length(r) - tam * (1. + .05 * sin(a * 3. + h.y * 9.) + .045 * sin(a * (8. + floor(h.x * 5.)) + h.x * 20.));
+    float mata = smoothstep(.05, -.05, d) * step(.18, h.x);
+    vec3 tono = h.y < .28 ? vec3(.96, .62, .68) : h.y < .52 ? vec3(.72, .62, .90) : h.y < .82 ? vec3(.97, .78, .52) : vec3(.36, .70, .66);
+    // Surcos redondos en unos, puntos en otros, y el lado del sol más claro
+    float surco = h.x > .6 ? sin(length(r) * 46.) : sin(r.x * 38.) * sin(r.y * 38.) * 1.4;
+    tono *= .97 + .075 * smoothstep(-.2, .9, surco) + .16 * dot(r, vec2(.5, .6));
+    tono = mix(tono * .78, tono, smoothstep(0., -.09, d));
+    c = mix(c, vec4(tono, 1.), mata);
+  }
+  return c;
+}
+
 void main() {
   vec2 x = vec2(gl_FragCoord.x, u_tam.y - gl_FragCoord.y) / u_celda;
 
@@ -131,9 +163,31 @@ void main() {
               + ruido(q, u_per) * .10;
   hondo = clamp(.5 + (hondo - .5) * (.5 + 2.6 * u_fondo), 0., 1.);
 
+  // Alrededor de las islas el fondo sube; los arrecifes son manchas de coral
+  float costa = 99.;
+  vec4 coral = vec4(0.);
+  for (int i = 0; i < ${MAX_ISLAS}; i++) {
+    vec4 isla = u_islas[i];
+    if (isla.z <= 0.) continue;
+    if (isla.w > 0.) costa = min(costa, orilla(x + empuje - isla.xy, isla.z, isla.w));
+    else {
+      float d = length(q - isla.xy) / isla.z;
+      if (d < 1.4) {
+        vec4 c = corales(q, isla.xyz);
+        if (c.a > coral.a) coral = c;
+        hondo = mix(hondo, .42, smoothstep(1.1, .4, d));
+      }
+    }
+  }
+  hondo *= smoothstep(-.1, 2.1, costa);
+
   vec3 col = mix(u_col[2], u_col[3], smoothstep(.5, .95, hondo));
   col = mix(col, u_col[1], smoothstep(.56, .2, hondo));
   col = mix(col, u_col[0], smoothstep(.28, .0, hondo) * .75);
+
+  // El bajío es aguamarina muy clara: si fuera color arena, no se vería dónde acaba la playa
+  col = mix(col, mix(u_col[1], vec3(1.), .18), smoothstep(1.7, .1, costa) * .9);
+  col = mix(col, mix(coral.rgb, u_col[2], .2), coral.a * .92);
 
   float sombra = 0.;
   for (int i = 0; i < ${MAX_TIBURONES}; i++)
@@ -159,6 +213,22 @@ void main() {
   float forma = .0016 / (pe.x * pe.y * 14. + dot(pe, pe) * 1.6 + .0016);
   col += chispa * forma * smoothstep(.3, .12, max(pe.x, pe.y)) * step(.45, he.y)
        * u_brillo * 1.1;
+
+  if (costa < 1.2) {
+    float borde = costa + .045 * sin(TAU * 8. * u_tau + x.x * 1.7 + x.y * 1.3) + .03 * (ruido(x * 5., u_per * 5.) - .5);
+    // Olas que llegan a la playa, una detrás de otra, y se deshacen en la orilla
+    for (int i = 0; i < 3; i++) {
+      float f = fract(u_tau * 6. + float(i) / 3.);
+      float linea = borde - .85 * (1. - f);
+      float rota = smoothstep(.25, .6, ruido(x * 3. + float(i) * 5., u_per * 3.) + f * .5);
+      espuma += exp(-linea * linea * 900.) * smoothstep(0., .35, f) * (.25 + .5 * f) * rota;
+    }
+    float tierra = smoothstep(.02, -.02, borde);
+    vec3 arena = mix(vec3(.985, .915, .775), vec3(.915, .815, .65), smoothstep(-.2, -.02, borde));
+    arena *= .985 + .03 * ruido(x * 14., u_per * 14.);
+    col = mix(col, arena, tierra);
+    espuma = espuma * (1. - tierra) + exp(-borde * borde * 700.) * .9;
+  }
 
   col = mix(col, vec3(1.), clamp(espuma, 0., .95));
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
@@ -218,7 +288,7 @@ void main() {
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     }
 
-    function dibujar({ tau, deriva, celda, periodo }) {
+    function dibujar({ tau, deriva, celda, periodo, conIslas = true }) {
       if (gl.isContextLost()) return;
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(u.tam, canvas.width, canvas.height);
@@ -235,6 +305,9 @@ void main() {
       gl.uniform4fv(u.ondas, datos);
       const tib = new Float32Array(MAX_TIBURONES * 4), forma = new Float32Array(MAX_TIBURONES * 2);
       banco.forEach((b, i) => { tib.set([b.x, b.y, b.rumbo, b.fase], i * 4); forma.set([b.largo, b.curva], i * 2); });
+      const islas = new Float32Array(MAX_ISLAS * 4);
+      if (conIslas) op.islas.slice(0, MAX_ISLAS).forEach((o, i) => islas.set([o.x / op.escala, o.y / op.escala, o.r / op.escala, (o.semilla ?? 1) * (o.coral ? -1 : 1)], i * 4));
+      gl.uniform4fv(u.islas, islas);
       gl.uniform4fv(u.tib, tib);
       gl.uniform2fv(u.tibForma, forma);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -257,12 +330,14 @@ void main() {
         let quiere = 0.34 * Math.sin(b.edad * 0.62) + 0.22 * Math.sin(b.edad * 0.23 + b.talla * 9);
         const margen = b.largo * 0.35;
         const fuera = b.x < -margen || b.y < -margen || b.x > w + margen || b.y > h + margen;
-        const estorbo = banco.find((o) => o !== b && Math.hypot(o.x - b.x, o.y - b.y) < b.largo * 0.8);
-        if (fuera || estorbo) {
+        const isla = op.islas.find((o) => !o.coral && Math.hypot(o.x / op.escala - b.x, o.y / op.escala - b.y) < o.r / op.escala + b.largo * 0.75);
+        const estorbo = isla ? { x: isla.x / op.escala, y: isla.y / op.escala } : banco.find((o) => o !== b && Math.hypot(o.x - b.x, o.y - b.y) < b.largo * 0.8);
+        if (estorbo || fuera) {
           // Hacia el centro si se ha salido; en contra del otro si van a cruzarse
-          const ax = fuera ? w / 2 - b.x : b.x - estorbo.x, ay = fuera ? h / 2 - b.y : b.y - estorbo.y;
+          const alCentro = fuera && !isla;
+          const ax = alCentro ? w / 2 - b.x : b.x - estorbo.x, ay = alCentro ? h / 2 - b.y : b.y - estorbo.y;
           const dif = Math.atan2(ay, ax) - b.rumbo;
-          quiere = Math.max(-1, Math.min(1, Math.atan2(Math.sin(dif), Math.cos(dif)))) * (fuera ? 0.75 : 0.5);
+          quiere = Math.max(-1, Math.min(1, Math.atan2(Math.sin(dif), Math.cos(dif)))) * (isla ? 1.1 : fuera ? 0.75 : 0.5);
         }
         b.giro += (quiere - b.giro) * Math.min(1, dt * 1.4);
         const v = b.largo * (0.22 + 0.5 * b.susto);
@@ -356,7 +431,7 @@ void main() {
         ondas = [];
         banco = [];
         canvas.width = canvas.height = lado;
-        dibujar({ tau, deriva: [0, 0], celda: lado / 8, periodo: 8 });
+        dibujar({ tau, deriva: [0, 0], celda: lado / 8, periodo: 8, conIslas: false });
       },
       destruir() {
         cancelAnimationFrame(raf);

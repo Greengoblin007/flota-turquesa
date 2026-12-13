@@ -1,6 +1,7 @@
 // El navegador: pinta lo que cuenta el servidor y le manda lo que quiere hacer la persona.
 import { BARCOS, FLOTAS, FRASES, LADO, celdasDe, conflictos, flotaAlAzar, hundido, nombreCasilla } from './reglas.js';
 import { dibujoBarco, elBarco, elegirEpoca, epocaActual, nombreBarco, situar } from './barcos.js';
+import { crearCosta } from './costa.js';
 import { crearMusica } from './musica.js';
 import { avisos, conAudio, estaMudo, silenciar, sonar } from './sonido.js';
 
@@ -9,6 +10,8 @@ const lienzo = $('#agua');
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const agua = globalThis.crearAgua(lienzo, innerWidth < 760 ? { tiburones: 2, largoTiburon: 76 } : { tiburones: 3, largoTiburon: 115 });
+
+const costa = crearCosta(lienzo, $('#costa'), agua);
 
 // ---------- Sesión ----------
 // La llave de la plaza vive en la pestaña; una copia en localStorage permite volver si el
@@ -167,6 +170,7 @@ const PANTALLAS = ['portada', 'espera', 'colocar', 'combate'];
 function mostrar(cual) {
   if (!$('#' + cual).hidden) return;
   for (const p of PANTALLAS) $('#' + p).hidden = p !== cual;
+  costa.situar();
   scrollTo(0, 0);
 }
 
