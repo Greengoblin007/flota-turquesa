@@ -152,7 +152,8 @@ try {
   }
   assert.equal(await a.locator('.zona, .rumbo, .volador, .mira').count(), 0);
   for (let i = 0; i < 400 && !(await a.locator('#final').isVisible()); i++) {
-    if ((await a.textContent('#turno')) === 'Tu turno') await a.locator('#mar-rival .casilla:not([data-r])').first().click({ timeout: 2000 }).catch(() => {});
+    // Las que ha descubierto el avión también cuentan: sin ellas, la partida puede no acabar
+    if ((await a.textContent('#turno')) === 'Tu turno') await a.locator('#mar-rival .casilla:is(:not([data-r]), [data-r=visto])').first().click({ timeout: 2000 }).catch(() => {});
     await a.waitForTimeout(150);
     if (i === 60) await foto(a, '15-maquina');
   }
